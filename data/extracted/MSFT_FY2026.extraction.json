@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "method": "item_1a_heading",
+  "warnings": [],
+  "notes": [
+    "17 candidate section headings found (e.g. a table-of-contents entry); the one followed by the longest body was selected.",
+    "68 page artifacts (page numbers, running headers) removed.",
+    "5 paragraphs that were split across a page break were rejoined."
+  ],
+  "section_chars": 80763,
+  "doc_chars": 320567,
+  "n_start_candidates": 17,
+  "start_marker": "Item 1A",
+  "end_marker": "Item 1B, 1C",
+  "n_paragraphs": 111,
+  "n_headings": 19,
+  "start_preview": [
+    "ITEM 1A. RISK FACTORS",
+    "Our operations and financial results are subject to various risks and uncertainties, including those described below, that could adversely affect our business, operations, financial condition, results of operations, liquidity, and the trading price of our common stock. Statements in this section ref",
+    "STRATEGIC AND COMPETITIVE RISKS",
+    "We face intense competition across all markets for our products and services, which could adversely affect our results of operations."
+  ],
+  "end_preview": [
+    "Our global business exposes us to operational and economic risks. Our customers, employees, and infrastructure are located throughout the world and a significant part of our revenue comes from international sales. The global nature of our business creates operational, economic, and geopolitical risk",
+    "In addition, our international growth strategy includes certain markets, the developing nature of which presents several risks, including deterioration of social, political, labor, or economic conditions in a country or region, and difficulties in staffing and managing foreign operations. Emerging n",
+    "Our business depends on our ability to attract and retain talented employees. Our business is based on successfully attracting, training, and retaining talented employees representing diverse backgrounds, experiences, and skill sets. The market for highly skilled workers and leaders in our industry "
+  ],
+  "filing_id": "MSFT_FY2026",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "5b1af08a0786a5867cc0a03556d9aa4e310f3bca5f2423069f1289d2237fdc28"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "1f8cf13661dd43108cf7da14f94c7635f9a21ec66e5638091c31c0445f5f3002"
+}

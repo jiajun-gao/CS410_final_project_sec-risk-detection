@@ -1,0 +1,1295 @@
+{
+  "checked_at_utc": "2026-11-28T08:26:15+00:00",
+  "scope": "Operational validation on real filings; no human accuracy evaluation.",
+  "runtime": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_algorithm": "token_chunks_weighted_v2",
+    "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+    "packages": {
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.24.1",
+      "torch": "2.15.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5"
+    }
+  },
+  "filings": [
+    {
+      "filing_id": "AAPL_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 67524,
+      "n_paragraphs": 106,
+      "start_marker": "Item 1A. Risk Factors",
+      "end_marker": "Item 1B. Unresolved Staff Comments",
+      "warnings": [],
+      "paragraphs_sha256": "5e07d10c3bd469c6b4a1e1d7809265c19bf0670cf0a1623825601693ecec3ce4"
+    },
+    {
+      "filing_id": "AAPL_FY2026",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 85920,
+      "n_paragraphs": 121,
+      "start_marker": "Item 1A. Risk Factors",
+      "end_marker": "Item 1B. Unresolved Staff Comments",
+      "warnings": [],
+      "paragraphs_sha256": "5070f69af755755f3573d3a616d920f7519a62a16910e9b16cb77ca2e34549a0"
+    },
+    {
+      "filing_id": "NVDA_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 110212,
+      "n_paragraphs": 212,
+      "start_marker": "Item 1A. Risk Factors",
+      "end_marker": "Item 1B. Unresolved Staff Comments",
+      "warnings": [],
+      "paragraphs_sha256": "46ed580530f890380ca9ece8c4d1689f1cae9d5517205bd853eef016a0d6d848"
+    },
+    {
+      "filing_id": "NVDA_FY2026",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 114248,
+      "n_paragraphs": 227,
+      "start_marker": "Item 1A. Risk Factors",
+      "end_marker": "Item 1B. Unresolved Staff Comments",
+      "warnings": [],
+      "paragraphs_sha256": "d6c9667d2a172cb3a58e3a41b296f39689b212e3acba6f7243ce6cc508f45051"
+    },
+    {
+      "filing_id": "INTC_FY2024",
+      "status": "uncertain",
+      "method": "risk_factors_heading_fallback",
+      "section_chars": 101482,
+      "n_paragraphs": 162,
+      "start_marker": "Risk Factors",
+      "end_marker": "Sales and Marketing",
+      "warnings": [
+        "No usable 'Item 1A' heading was found. The section was located from a standalone 'Risk Factors' heading and the next recognised section title; verify the start and end previews before relying on this comparison."
+      ],
+      "paragraphs_sha256": "497ceaaa42a33875e0181163debd3811e07780dd75546c514b0902db16ad3a1a"
+    },
+    {
+      "filing_id": "INTC_FY2025",
+      "status": "uncertain",
+      "method": "risk_factors_heading_fallback",
+      "section_chars": 95874,
+      "n_paragraphs": 156,
+      "start_marker": "Risk Factors",
+      "end_marker": "Other Key Information",
+      "warnings": [
+        "No usable 'Item 1A' heading was found. The section was located from a standalone 'Risk Factors' heading and the next recognised section title; verify the start and end previews before relying on this comparison."
+      ],
+      "paragraphs_sha256": "204e4a256860a771b3efb018e17f21541f6eff0408c8864ea14f7bc95ff4922c"
+    },
+    {
+      "filing_id": "MSFT_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 68562,
+      "n_paragraphs": 99,
+      "start_marker": "Item 1A",
+      "end_marker": "Item 1B, 1C",
+      "warnings": [],
+      "paragraphs_sha256": "c10dad468c52425e756328ca005d1e86ea3b016467f4d6a2ecd83d59fd9e539a"
+    },
+    {
+      "filing_id": "MSFT_FY2026",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 80763,
+      "n_paragraphs": 111,
+      "start_marker": "Item 1A",
+      "end_marker": "Item 1B, 1C",
+      "warnings": [],
+      "paragraphs_sha256": "1f8cf13661dd43108cf7da14f94c7635f9a21ec66e5638091c31c0445f5f3002"
+    },
+    {
+      "filing_id": "AMZN_FY2024",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 59091,
+      "n_paragraphs": 143,
+      "start_marker": "Item 1A. Risk Factors",
+      "end_marker": "Item 1B. Unresolved Staff Comments",
+      "warnings": [],
+      "paragraphs_sha256": "a50768ce28ec4f823e27eec3892c054f74c68e68a78211ea8e9de954edb9728c"
+    },
+    {
+      "filing_id": "AMZN_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 60359,
+      "n_paragraphs": 144,
+      "start_marker": "Item 1A. Risk Factors",
+      "end_marker": "Item 1B. Unresolved Staff Comments",
+      "warnings": [],
+      "paragraphs_sha256": "08e3fb775cbbc916205c83a0838225942939c24822dce056eb3b6c5e67bd0580"
+    },
+    {
+      "filing_id": "JPM_FY2024",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 135270,
+      "n_paragraphs": 644,
+      "start_marker": "Item 1A. Risk Factors.",
+      "end_marker": "Item 1B. Unresolved Staff Comments.",
+      "warnings": [],
+      "paragraphs_sha256": "830afbbd18885195839840dd847881510798ebe7bbba92083e3e0b1a3d3268cd"
+    },
+    {
+      "filing_id": "JPM_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 111738,
+      "n_paragraphs": 612,
+      "start_marker": "Item 1A. Risk Factors.",
+      "end_marker": "Item 1B. Unresolved Staff Comments.",
+      "warnings": [],
+      "paragraphs_sha256": "83d72e68b983fe3b1c30355844ded57b7da365e1f3be0be967435359b2acd2ea"
+    },
+    {
+      "filing_id": "JNJ_FY2024",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 41066,
+      "n_paragraphs": 71,
+      "start_marker": "Item 1A. Risk factors",
+      "end_marker": "Item 1B. Unresolved staff comments",
+      "warnings": [],
+      "paragraphs_sha256": "295145db75afd8e8df134f0174a75664a87b52958be6714b416faedfec1fbc83"
+    },
+    {
+      "filing_id": "JNJ_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 43137,
+      "n_paragraphs": 79,
+      "start_marker": "Item 1A. Risk factors",
+      "end_marker": "Item 1B. Unresolved staff comments",
+      "warnings": [],
+      "paragraphs_sha256": "6426019453a6487bea3f2492002020db06674997e1443166ba38ca2543f4c692"
+    },
+    {
+      "filing_id": "XOM_FY2024",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 32235,
+      "n_paragraphs": 45,
+      "start_marker": "ITEM 1A. RISK FACTORS",
+      "end_marker": "ITEM 1B. UNRESOLVED STAFF COMMENTS",
+      "warnings": [],
+      "paragraphs_sha256": "3d1b86a34d786902982186d609827374c43fde7bcf6cfa9282de3112a1724a49"
+    },
+    {
+      "filing_id": "XOM_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 35458,
+      "n_paragraphs": 45,
+      "start_marker": "ITEM 1A. RISK FACTORS",
+      "end_marker": "ITEM 1B. UNRESOLVED STAFF COMMENTS",
+      "warnings": [],
+      "paragraphs_sha256": "0cbb7c4bb5c0ee780b89f31a5c7ebc664c28fd88b5485955eae1be0f4087adec"
+    },
+    {
+      "filing_id": "WMT_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 97323,
+      "n_paragraphs": 109,
+      "start_marker": "ITEM 1A. RISK FACTORS",
+      "end_marker": "ITEM 1B. UNRESOLVED STAFF COMMENTS",
+      "warnings": [],
+      "paragraphs_sha256": "32a535125288331c6f51d7859052ad1fbc6909d4b2296a2e7f3ff244d604201f"
+    },
+    {
+      "filing_id": "WMT_FY2026",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 93006,
+      "n_paragraphs": 106,
+      "start_marker": "ITEM 1A. RISK FACTORS",
+      "end_marker": "ITEM 1B. UNRESOLVED STAFF COMMENTS",
+      "warnings": [],
+      "paragraphs_sha256": "7c5b37c7b6f5ae48cb68fc8ee4b498e251c71a06887cea9c89eead349082753b"
+    },
+    {
+      "filing_id": "CAT_FY2024",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 53121,
+      "n_paragraphs": 110,
+      "start_marker": "Item 1A.Risk Factors.",
+      "end_marker": "Item 1B.Unresolved Staff Comments.",
+      "warnings": [],
+      "paragraphs_sha256": "17bde1e3c41690b42564dd229eecc96c8e097f362e2006165ae5cbcd82282ad5"
+    },
+    {
+      "filing_id": "CAT_FY2025",
+      "status": "ok",
+      "method": "item_1a_heading",
+      "section_chars": 53107,
+      "n_paragraphs": 110,
+      "start_marker": "Item 1A.Risk Factors.",
+      "end_marker": "Item 1B.Unresolved Staff Comments.",
+      "warnings": [],
+      "paragraphs_sha256": "2c803f4c11552dd7fd75fa1aeb4ff7221ecea72f8a0629b45002291c2c069861"
+    }
+  ],
+  "comparisons": [
+    {
+      "company": "AAPL",
+      "old": "AAPL_FY2025",
+      "new": "AAPL_FY2026",
+      "method": "embeddings",
+      "rows": 124,
+      "counts": {
+        "Unchanged": 40,
+        "Minor rewording": 29,
+        "Potential substantive revision": 27,
+        "Potential addition": 18,
+        "Potential deletion": 3,
+        "Uncertain match / needs review": 7
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "macroeconomic": 11,
+        "supply_chain": 20,
+        "regulatory": 30,
+        "other": 33,
+        "cybersecurity": 6,
+        "competition": 19,
+        "financial_condition": 5
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "AAPL",
+      "old": "AAPL_FY2025",
+      "new": "AAPL_FY2026",
+      "method": "tfidf",
+      "rows": 126,
+      "counts": {
+        "Unchanged": 40,
+        "Minor rewording": 29,
+        "Potential substantive revision": 31,
+        "Potential addition": 20,
+        "Potential deletion": 5,
+        "Uncertain match / needs review": 1
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "macroeconomic": 11,
+        "supply_chain": 21,
+        "regulatory": 30,
+        "other": 34,
+        "competition": 19,
+        "cybersecurity": 6,
+        "financial_condition": 5
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "AAPL",
+      "old": "AAPL_FY2025",
+      "new": "AAPL_FY2026",
+      "method": "literal",
+      "rows": 187,
+      "counts": {
+        "Unchanged": 40,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 81,
+        "Potential deletion": 66,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "supply_chain": 36,
+        "macroeconomic": 14,
+        "competition": 28,
+        "regulatory": 47,
+        "financial_condition": 7,
+        "cybersecurity": 11,
+        "other": 44
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "AMZN",
+      "old": "AMZN_FY2024",
+      "new": "AMZN_FY2025",
+      "method": "embeddings",
+      "rows": 144,
+      "counts": {
+        "Unchanged": 123,
+        "Minor rewording": 16,
+        "Potential substantive revision": 4,
+        "Potential addition": 1,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "other": 83,
+        "financial_condition": 16,
+        "macroeconomic": 14,
+        "competition": 8,
+        "regulatory": 17,
+        "supply_chain": 6
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "AMZN",
+      "old": "AMZN_FY2024",
+      "new": "AMZN_FY2025",
+      "method": "tfidf",
+      "rows": 144,
+      "counts": {
+        "Unchanged": 123,
+        "Minor rewording": 16,
+        "Potential substantive revision": 4,
+        "Potential addition": 1,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "other": 83,
+        "financial_condition": 16,
+        "macroeconomic": 14,
+        "competition": 8,
+        "regulatory": 17,
+        "supply_chain": 6
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "AMZN",
+      "old": "AMZN_FY2024",
+      "new": "AMZN_FY2025",
+      "method": "literal",
+      "rows": 164,
+      "counts": {
+        "Unchanged": 123,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 21,
+        "Potential deletion": 20,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "financial_condition": 18,
+        "other": 89,
+        "macroeconomic": 18,
+        "regulatory": 19,
+        "competition": 12,
+        "supply_chain": 8
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "CAT",
+      "old": "CAT_FY2024",
+      "new": "CAT_FY2025",
+      "method": "embeddings",
+      "rows": 110,
+      "counts": {
+        "Unchanged": 109,
+        "Minor rewording": 0,
+        "Potential substantive revision": 1,
+        "Potential addition": 0,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "financial_condition": 24,
+        "regulatory": 19,
+        "other": 36,
+        "macroeconomic": 13,
+        "supply_chain": 8,
+        "competition": 9,
+        "cybersecurity": 1
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "CAT",
+      "old": "CAT_FY2024",
+      "new": "CAT_FY2025",
+      "method": "tfidf",
+      "rows": 110,
+      "counts": {
+        "Unchanged": 109,
+        "Minor rewording": 0,
+        "Potential substantive revision": 1,
+        "Potential addition": 0,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "financial_condition": 24,
+        "regulatory": 19,
+        "other": 36,
+        "macroeconomic": 13,
+        "supply_chain": 8,
+        "competition": 9,
+        "cybersecurity": 1
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "CAT",
+      "old": "CAT_FY2024",
+      "new": "CAT_FY2025",
+      "method": "literal",
+      "rows": 111,
+      "counts": {
+        "Unchanged": 109,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 1,
+        "Potential deletion": 1,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "financial_condition": 25,
+        "regulatory": 19,
+        "other": 36,
+        "macroeconomic": 13,
+        "supply_chain": 8,
+        "competition": 9,
+        "cybersecurity": 1
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "INTC",
+      "old": "INTC_FY2024",
+      "new": "INTC_FY2025",
+      "method": "embeddings",
+      "rows": 176,
+      "counts": {
+        "Unchanged": 54,
+        "Minor rewording": 52,
+        "Potential substantive revision": 30,
+        "Potential addition": 14,
+        "Potential deletion": 20,
+        "Uncertain match / needs review": 6
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "supply_chain": 38,
+        "competition": 19,
+        "other": 69,
+        "regulatory": 27,
+        "cybersecurity": 4,
+        "financial_condition": 12,
+        "macroeconomic": 7
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "INTC",
+      "old": "INTC_FY2024",
+      "new": "INTC_FY2025",
+      "method": "tfidf",
+      "rows": 183,
+      "counts": {
+        "Unchanged": 54,
+        "Minor rewording": 52,
+        "Potential substantive revision": 29,
+        "Potential addition": 21,
+        "Potential deletion": 27,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "supply_chain": 42,
+        "competition": 21,
+        "other": 69,
+        "regulatory": 28,
+        "cybersecurity": 4,
+        "financial_condition": 12,
+        "macroeconomic": 7
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "INTC",
+      "old": "INTC_FY2024",
+      "new": "INTC_FY2025",
+      "method": "literal",
+      "rows": 264,
+      "counts": {
+        "Unchanged": 54,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 102,
+        "Potential deletion": 108,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "financial_condition": 19,
+        "competition": 31,
+        "supply_chain": 63,
+        "regulatory": 45,
+        "other": 87,
+        "macroeconomic": 12,
+        "cybersecurity": 7
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "JNJ",
+      "old": "JNJ_FY2024",
+      "new": "JNJ_FY2025",
+      "method": "embeddings",
+      "rows": 79,
+      "counts": {
+        "Unchanged": 60,
+        "Minor rewording": 5,
+        "Potential substantive revision": 6,
+        "Potential addition": 8,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "regulatory": 17,
+        "other": 22,
+        "macroeconomic": 14,
+        "competition": 8,
+        "supply_chain": 11,
+        "cybersecurity": 4,
+        "financial_condition": 3
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "JNJ",
+      "old": "JNJ_FY2024",
+      "new": "JNJ_FY2025",
+      "method": "tfidf",
+      "rows": 79,
+      "counts": {
+        "Unchanged": 60,
+        "Minor rewording": 5,
+        "Potential substantive revision": 6,
+        "Potential addition": 8,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "regulatory": 17,
+        "other": 22,
+        "macroeconomic": 14,
+        "competition": 8,
+        "supply_chain": 11,
+        "cybersecurity": 4,
+        "financial_condition": 3
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "JNJ",
+      "old": "JNJ_FY2024",
+      "new": "JNJ_FY2025",
+      "method": "literal",
+      "rows": 90,
+      "counts": {
+        "Unchanged": 60,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 19,
+        "Potential deletion": 11,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "macroeconomic": 18,
+        "regulatory": 21,
+        "cybersecurity": 5,
+        "supply_chain": 12,
+        "competition": 9,
+        "other": 22,
+        "financial_condition": 3
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "JPM",
+      "old": "JPM_FY2024",
+      "new": "JPM_FY2025",
+      "method": "embeddings",
+      "rows": 708,
+      "counts": {
+        "Unchanged": 165,
+        "Minor rewording": 87,
+        "Potential substantive revision": 170,
+        "Potential addition": 64,
+        "Potential deletion": 96,
+        "Uncertain match / needs review": 126
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "financial_condition": 89,
+        "other": 423,
+        "competition": 26,
+        "cybersecurity": 35,
+        "regulatory": 90,
+        "macroeconomic": 41,
+        "supply_chain": 4
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "JPM",
+      "old": "JPM_FY2024",
+      "new": "JPM_FY2025",
+      "method": "tfidf",
+      "rows": 773,
+      "counts": {
+        "Unchanged": 165,
+        "Minor rewording": 88,
+        "Potential substantive revision": 189,
+        "Potential addition": 129,
+        "Potential deletion": 161,
+        "Uncertain match / needs review": 41
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "other": 462,
+        "regulatory": 106,
+        "financial_condition": 93,
+        "competition": 28,
+        "macroeconomic": 42,
+        "cybersecurity": 37,
+        "supply_chain": 5
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "JPM",
+      "old": "JPM_FY2024",
+      "new": "JPM_FY2025",
+      "method": "literal",
+      "rows": 1091,
+      "counts": {
+        "Unchanged": 165,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 447,
+        "Potential deletion": 479,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "regulatory": 174,
+        "financial_condition": 145,
+        "cybersecurity": 61,
+        "other": 600,
+        "competition": 45,
+        "macroeconomic": 61,
+        "supply_chain": 5
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "MSFT",
+      "old": "MSFT_FY2025",
+      "new": "MSFT_FY2026",
+      "method": "embeddings",
+      "rows": 113,
+      "counts": {
+        "Unchanged": 44,
+        "Minor rewording": 30,
+        "Potential substantive revision": 21,
+        "Potential addition": 14,
+        "Potential deletion": 2,
+        "Uncertain match / needs review": 2
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "financial_condition": 4,
+        "competition": 32,
+        "cybersecurity": 11,
+        "regulatory": 23,
+        "macroeconomic": 12,
+        "other": 26,
+        "supply_chain": 5
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "MSFT",
+      "old": "MSFT_FY2025",
+      "new": "MSFT_FY2026",
+      "method": "tfidf",
+      "rows": 115,
+      "counts": {
+        "Unchanged": 44,
+        "Minor rewording": 30,
+        "Potential substantive revision": 20,
+        "Potential addition": 16,
+        "Potential deletion": 4,
+        "Uncertain match / needs review": 1
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "financial_condition": 4,
+        "competition": 32,
+        "cybersecurity": 12,
+        "regulatory": 23,
+        "macroeconomic": 12,
+        "other": 27,
+        "supply_chain": 5
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "MSFT",
+      "old": "MSFT_FY2025",
+      "new": "MSFT_FY2026",
+      "method": "literal",
+      "rows": 166,
+      "counts": {
+        "Unchanged": 44,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 67,
+        "Potential deletion": 55,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "competition": 45,
+        "financial_condition": 6,
+        "cybersecurity": 20,
+        "regulatory": 33,
+        "other": 34,
+        "supply_chain": 8,
+        "macroeconomic": 20
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "NVDA",
+      "old": "NVDA_FY2025",
+      "new": "NVDA_FY2026",
+      "method": "embeddings",
+      "rows": 234,
+      "counts": {
+        "Unchanged": 155,
+        "Minor rewording": 24,
+        "Potential substantive revision": 19,
+        "Potential addition": 22,
+        "Potential deletion": 7,
+        "Uncertain match / needs review": 7
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "other": 85,
+        "macroeconomic": 11,
+        "competition": 23,
+        "regulatory": 49,
+        "financial_condition": 15,
+        "supply_chain": 43,
+        "cybersecurity": 8
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "NVDA",
+      "old": "NVDA_FY2025",
+      "new": "NVDA_FY2026",
+      "method": "tfidf",
+      "rows": 238,
+      "counts": {
+        "Unchanged": 155,
+        "Minor rewording": 24,
+        "Potential substantive revision": 20,
+        "Potential addition": 26,
+        "Potential deletion": 11,
+        "Uncertain match / needs review": 2
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "competition": 23,
+        "other": 87,
+        "financial_condition": 15,
+        "regulatory": 49,
+        "macroeconomic": 11,
+        "supply_chain": 45,
+        "cybersecurity": 8
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "NVDA",
+      "old": "NVDA_FY2025",
+      "new": "NVDA_FY2026",
+      "method": "literal",
+      "rows": 284,
+      "counts": {
+        "Unchanged": 155,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 72,
+        "Potential deletion": 57,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "other": 94,
+        "competition": 31,
+        "supply_chain": 60,
+        "macroeconomic": 14,
+        "regulatory": 58,
+        "financial_condition": 18,
+        "cybersecurity": 9
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "WMT",
+      "old": "WMT_FY2025",
+      "new": "WMT_FY2026",
+      "method": "embeddings",
+      "rows": 113,
+      "counts": {
+        "Unchanged": 62,
+        "Minor rewording": 23,
+        "Potential substantive revision": 15,
+        "Potential addition": 4,
+        "Potential deletion": 7,
+        "Uncertain match / needs review": 2
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "cybersecurity": 11,
+        "regulatory": 40,
+        "financial_condition": 9,
+        "competition": 16,
+        "macroeconomic": 13,
+        "supply_chain": 7,
+        "other": 17
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "WMT",
+      "old": "WMT_FY2025",
+      "new": "WMT_FY2026",
+      "method": "tfidf",
+      "rows": 113,
+      "counts": {
+        "Unchanged": 62,
+        "Minor rewording": 23,
+        "Potential substantive revision": 17,
+        "Potential addition": 4,
+        "Potential deletion": 7,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "competition": 16,
+        "regulatory": 40,
+        "financial_condition": 9,
+        "macroeconomic": 13,
+        "supply_chain": 7,
+        "cybersecurity": 11,
+        "other": 17
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "WMT",
+      "old": "WMT_FY2025",
+      "new": "WMT_FY2026",
+      "method": "literal",
+      "rows": 153,
+      "counts": {
+        "Unchanged": 62,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 44,
+        "Potential deletion": 47,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "competition": 25,
+        "financial_condition": 13,
+        "cybersecurity": 13,
+        "macroeconomic": 17,
+        "supply_chain": 11,
+        "regulatory": 53,
+        "other": 21
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "XOM",
+      "old": "XOM_FY2024",
+      "new": "XOM_FY2025",
+      "method": "embeddings",
+      "rows": 45,
+      "counts": {
+        "Unchanged": 13,
+        "Minor rewording": 25,
+        "Potential substantive revision": 7,
+        "Potential addition": 0,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "embeddings",
+        "threshold": 0.6,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+        "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+      },
+      "primary_categories": {
+        "competition": 10,
+        "macroeconomic": 5,
+        "supply_chain": 5,
+        "regulatory": 13,
+        "other": 11,
+        "cybersecurity": 1
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "XOM",
+      "old": "XOM_FY2024",
+      "new": "XOM_FY2025",
+      "method": "tfidf",
+      "rows": 45,
+      "counts": {
+        "Unchanged": 13,
+        "Minor rewording": 25,
+        "Potential substantive revision": 7,
+        "Potential addition": 0,
+        "Potential deletion": 0,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "tfidf",
+        "threshold": 0.3,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "competition": 10,
+        "macroeconomic": 5,
+        "supply_chain": 5,
+        "regulatory": 13,
+        "other": 11,
+        "cybersecurity": 1
+      },
+      "coverage_and_summary_spans_verified": true
+    },
+    {
+      "company": "XOM",
+      "old": "XOM_FY2024",
+      "new": "XOM_FY2025",
+      "method": "literal",
+      "rows": 77,
+      "counts": {
+        "Unchanged": 13,
+        "Minor rewording": 0,
+        "Potential substantive revision": 0,
+        "Potential addition": 32,
+        "Potential deletion": 32,
+        "Uncertain match / needs review": 0
+      },
+      "params": {
+        "method": "literal",
+        "threshold": 1.0,
+        "minor_max": 0.15,
+        "escalate_cues": true,
+        "ambiguity_margin": 0.05,
+        "uncertain_band": 0.1,
+        "embedding_model": null,
+        "embedding_revision": null
+      },
+      "primary_categories": {
+        "supply_chain": 9,
+        "macroeconomic": 8,
+        "financial_condition": 1,
+        "regulatory": 23,
+        "competition": 20,
+        "other": 14,
+        "cybersecurity": 2
+      },
+      "coverage_and_summary_spans_verified": true
+    }
+  ],
+  "totals": {
+    "companies": 10,
+    "filings": 20,
+    "paragraphs": 3412,
+    "comparisons": 30
+  }
+}

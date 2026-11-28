@@ -24,5 +24,11 @@
     "The price of the Company’s stock is subject to volatility.",
     "The Company’s stock has experienced substantial price volatility in the past and may continue to do so in the future. Additionally, the Company, the technology industry and the stock market as a whole have, from time to time, experienced extreme stock price and volume fluctuations that have affected"
   ],
-  "filing_id": "AAPL_FY2025"
+  "filing_id": "AAPL_FY2025",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "7f44c98b2b8d4f0836aac3f151c415149df4a560c4208860a7d2ccfedf9134be"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "5e07d10c3bd469c6b4a1e1d7809265c19bf0670cf0a1623825601693ecec3ce4"
 }

@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "method": "item_1a_heading",
+  "warnings": [],
+  "notes": [
+    "2 candidate section headings found (e.g. a table-of-contents entry); the one followed by the longest body was selected.",
+    "20 page artifacts (page numbers, running headers) removed.",
+    "6 paragraphs that were split across a page break were rejoined."
+  ],
+  "section_chars": 59091,
+  "doc_chars": 277804,
+  "n_start_candidates": 2,
+  "start_marker": "Item 1A. Risk Factors",
+  "end_marker": "Item 1B. Unresolved Staff Comments",
+  "n_paragraphs": 143,
+  "n_headings": 27,
+  "start_preview": [
+    "Please carefully consider the following discussion of significant factors, events, and uncertainties that make an investment in our securities risky. The events and consequences discussed in these risk factors could, in circumstances we may or may not be able to accurately predict, recognize, or con",
+    "Business and Industry Risks",
+    "We Face Intense Competition",
+    "Our businesses are rapidly evolving and intensely competitive, and we have many competitors across geographies, including cross-border competition, and in different industries, including physical, e-commerce, and omnichannel retail, e-commerce services, web and infrastructure computing services, ele"
+  ],
+  "end_preview": [
+    "We are also subject to tax controversies in various jurisdictions that can result in tax assessments against us. Developments in an audit, investigation, or other tax controversy can have a material effect on our operating results or cash flows in the period or periods for which that development occ",
+    "We Are Subject to Risks Related to Government Contracts and Related Procurement Regulations",
+    "Our contracts with U.S., as well as state, local, and foreign, government entities are subject to various procurement regulations and other requirements relating to their formation, administration, and performance. We are subject to audits and investigations relating to our government contracts, and"
+  ],
+  "filing_id": "AMZN_FY2024",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "40959c830ced3e1c08c53297ccdb0b33f6bbce8e59de741c22f644ec811652c2"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "a50768ce28ec4f823e27eec3892c054f74c68e68a78211ea8e9de954edb9728c"
+}

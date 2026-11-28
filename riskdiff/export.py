@@ -16,6 +16,7 @@ RESULT_COLUMNS = [
     "number_cue", "negation_cue", "ambiguous_match",
     "old_paragraph_id", "new_paragraph_id", "old_heading", "new_heading",
     "old_text", "new_text", "old_source_url", "new_source_url",
+    "risk_category", "risk_categories", "category_evidence", "summary", "summary_kind", "summary_evidence",
 ]
 
 ANNOTATION_COLUMNS = [
@@ -61,6 +62,11 @@ def flat_rows(result: dict) -> list[dict]:
             "new_text": n["text"] if n else "",
             "old_source_url": old_f["source_url"],
             "new_source_url": new_f["source_url"],
+            'risk_category': r.get('risk_category', 'other'),
+            'risk_categories': ';'.join(r.get('risk_categories', ['other'])),
+            'category_evidence': json.dumps(r.get('category_evidence', {}), ensure_ascii=False),
+            'summary': r.get('summary', ''), 'summary_kind': r.get('summary_kind', ''),
+            'summary_evidence': json.dumps(r.get('summary_evidence', {})),
         })
     return out
 
@@ -81,6 +87,7 @@ def results_json(result: dict) -> str:
     return json.dumps({
         "old_filing": result["old_filing"], "new_filing": result["new_filing"],
         "params": result["params"], "counts": result["counts"],
+        'extractions': result.get('extractions', {}),
         "disclaimer": "Preliminary heuristic flags for human review. Not validated; "
                       "not a measure of actual business risk.",
         "results": flat_rows(result),

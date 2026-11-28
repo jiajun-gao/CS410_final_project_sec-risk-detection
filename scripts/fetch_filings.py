@@ -1,4 +1,4 @@
-"""Download the six in-scope 10-K filings and extract their Risk Factors sections.
+"""Download the manifest's 10-K filings and extract their Risk Factors sections.
 
 Usage:  python scripts/fetch_filings.py [--force]
 """

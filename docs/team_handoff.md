@@ -1,6 +1,8 @@
 # 队内交接：基于原型完成的工作与后续安排
 
 更新日期：2026-11-28。开发分支：`DYC/410-final-project`，目标分支：`main`。
+分支位于 `Yingcheng-Deng/CS410_final_project_sec-risk-detection` fork，PR 指向
+`jiajun-gao/CS410_final_project_sec-risk-detection` 的 `main`。采用 fork 是因为当前账号没有上游仓库的直接写权限。
 本次工作基于队友原型提交 `0b24481f2e47e738ede4790fa0c3e80c44e21447`。
 安装与使用请看 [README](../README.md)，实现细节见 [implementation.md](implementation.md)。
 

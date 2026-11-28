@@ -25,18 +25,17 @@ offline. TF-IDF and literal comparison do not download an embedding model.
 
 ## Installation
 
-Clone the project and enter its directory:
+For the backend version currently under review, clone the development branch from
+the contributor fork and enter its directory:
 
 ```text
-git clone https://github.com/jiajun-gao/CS410_final_project_sec-risk-detection.git
+git clone --branch DYC/410-final-project https://github.com/Yingcheng-Deng/CS410_final_project_sec-risk-detection.git
 cd CS410_final_project_sec-risk-detection
 ```
 
-Until the backend PR is merged, select its branch before installing:
-
-```text
-git switch DYC/410-final-project
-```
+The upstream project is
+[jiajun-gao/CS410_final_project_sec-risk-detection](https://github.com/jiajun-gao/CS410_final_project_sec-risk-detection).
+After this branch is merged, the same installation steps apply to upstream `main`.
 
 On **Windows PowerShell**:
 

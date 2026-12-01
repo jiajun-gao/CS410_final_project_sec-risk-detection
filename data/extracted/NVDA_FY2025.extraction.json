@@ -25,5 +25,11 @@
     "Delaware law and our certificate of incorporation, bylaws and agreement with Microsoft could delay or prevent a change in control.",
     "The anti-takeover provisions of the Delaware General Corporation Law may discourage, delay, or prevent a change in control. Provisions in our certificate of incorporation and bylaws could make it more difficult for a third party to acquire a majority of our outstanding stock. These provisions includ"
   ],
-  "filing_id": "NVDA_FY2025"
+  "filing_id": "NVDA_FY2025",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "836d3bfd7602643ac0a1888d13ec9640a9e5975439d6297050a79f0bedd4d3d5"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "46ed580530f890380ca9ece8c4d1689f1cae9d5517205bd853eef016a0d6d848"
 }

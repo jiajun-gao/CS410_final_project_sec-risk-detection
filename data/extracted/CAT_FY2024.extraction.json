@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "method": "item_1a_heading",
+  "warnings": [],
+  "notes": [
+    "2 candidate section headings found (e.g. a table-of-contents entry); the one followed by the longest body was selected.",
+    "20 page artifacts (page numbers, running headers) removed.",
+    "3 paragraphs that were split across a page break were rejoined."
+  ],
+  "section_chars": 53121,
+  "doc_chars": 428503,
+  "n_start_candidates": 2,
+  "start_marker": "Item 1A.Risk Factors.",
+  "end_marker": "Item 1B.Unresolved Staff Comments.",
+  "n_paragraphs": 110,
+  "n_headings": 30,
+  "start_preview": [
+    "The statements in this section describe the most significant risks to our business and should be considered carefully in conjunction with Part II, Item 7 “Management’s Discussion and Analysis of Financial Condition and Results of Operations” and the “Notes to Consolidated Financial Statements” of Pa",
+    "Forward-looking statements are based on assumptions and on known risks and uncertainties. Although we believe we have been prudent in our assumptions, any or all of our forward-looking statements may prove to be inaccurate, and we can make no guarantees about our future performance. Should known or ",
+    "We undertake no obligation to publicly update forward-looking statements, whether as a result of new information, future events or otherwise. You should, however, consult any subsequent disclosures we make in our filings with the SEC on Form 10-Q or Form 8-K.",
+    "The following is a cautionary discussion of risks, uncertainties and assumptions that we believe are material to our business. In addition to the factors discussed elsewhere in this report, the following are some of the important factors that, individually or in the aggregate, we believe could make "
+  ],
+  "end_preview": [
+    "The Company’s amended and restated bylaws provide that the Court of Chancery of the State of Delaware will be the exclusive forum for certain legal actions between the Company and its shareholders, which could discourage claims or limit the ability of the Company’s shareholders to bring a claim in a",
+    "The Company’s amended and restated bylaws provide to the fullest extent permitted by law that unless the Company consents in writing to the selection of an alternative forum, the Court of Chancery of the State of Delaware will be the sole and exclusive forum for (i) any derivative action or proceedi",
+    "The exclusive forum provisions in our bylaws could limit our shareholders’ ability to bring a claim in a judicial forum that it finds favorable for disputes with the Company or its directors, officers or other employees. Alternatively, if a court were to find the choice of forum provision contained "
+  ],
+  "filing_id": "CAT_FY2024",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "9ab5a023caff79399a86f2a911661d1975bc3397acae1000a2016362b5123c85"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "17bde1e3c41690b42564dd229eecc96c8e097f362e2006165ae5cbcd82282ad5"
+}

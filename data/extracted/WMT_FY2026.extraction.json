@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "method": "item_1a_heading",
+  "warnings": [],
+  "notes": [
+    "2 candidate section headings found (e.g. a table-of-contents entry); the one followed by the longest body was selected.",
+    "14 page artifacts (page numbers, running headers) removed.",
+    "9 paragraphs that were split across a page break were rejoined."
+  ],
+  "section_chars": 93006,
+  "doc_chars": 356761,
+  "n_start_candidates": 2,
+  "start_marker": "ITEM 1A. RISK FACTORS",
+  "end_marker": "ITEM 1B. UNRESOLVED STAFF COMMENTS",
+  "n_paragraphs": 106,
+  "n_headings": 27,
+  "start_preview": [
+    "The risks described below could, in ways we may or may not be able to accurately predict, materially and adversely affect our business, results of operations, financial position and liquidity. Our business operations could also be affected by additional factors that apply to all companies operating ",
+    "Strategic Risks",
+    "Failure to successfully execute our omnichannel strategy and the cost of our investments in eCommerce and technology may materially adversely affect our market position, net sales and financial performance.",
+    "The retail business continues to rapidly evolve with consumers embracing the digital shopping experience and expecting a robust online marketplace of goods available for purchase and delivery. As a result, the portion of total consumer expenditures with retailers and wholesale clubs occurring throug"
+  ],
+  "end_preview": [
+    "Our amended and restated bylaws designate the Delaware Court of Chancery as the exclusive forum for certain shareholder claims, including derivative claims alleging a violation of duty by a current or former director, officer, associate or shareholder, unless we agree otherwise in writing. This excl",
+    "Not satisfying stakeholder expectations with respect to our social and environmental efforts could adversely affect our reputation or subject us to regulatory or litigation risk.",
+    "We strive to deliver shared value through our business, although stakeholder expectations continue to evolve and are not uniform, and our diverse stakeholders expect us to make significant progress in certain areas. We have established, and may continue to establish, various goals and initiatives on"
+  ],
+  "filing_id": "WMT_FY2026",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "aa1a4f1eb2a252ba945868971c31846862a9f84661bd803ff3e3d7ba0bfc01a6"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "7c5b37c7b6f5ae48cb68fc8ee4b498e251c71a06887cea9c89eead349082753b"
+}

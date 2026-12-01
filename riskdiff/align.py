@@ -4,6 +4,10 @@ passages probably correspond"; it says nothing about whether they changed
 from __future__ import annotations
 
 import numpy as np
+import importlib.metadata
+import json
+import os
+import tempfile
 
 from . import config
 
@@ -20,7 +24,9 @@ def _get_model():
     if _MODEL is None:
         try:
             from sentence_transformers import SentenceTransformer
-            _MODEL = SentenceTransformer(config.EMBEDDING_MODEL, device="cpu")
+            import torch
+            torch.set_num_threads(4)
+            _MODEL = SentenceTransformer(config.EMBEDDING_MODEL, revision=config.EMBEDDING_REVISION, device="cpu")
         except Exception as exc:  # missing package, no network, corrupt cache...
             raise ModelUnavailable(
                 f"Could not load embedding model '{config.EMBEDDING_MODEL}': {exc}") from exc
@@ -34,26 +40,63 @@ def embed_paragraphs(paragraphs: list[dict], filing_id: str | None = None) -> np
     automatically if extraction or segmentation changes.
     """
     hashes = np.array([p["hash"] for p in paragraphs])
+    try:
+        library = importlib.metadata.version('sentence-transformers')
+    except importlib.metadata.PackageNotFoundError as exc:
+        raise ModelUnavailable('Install requirements.txt to use sentence embeddings.') from exc
+    identity = json.dumps({'model': config.EMBEDDING_MODEL,
+                          'revision': config.EMBEDDING_REVISION,
+                          'library': library,
+                          'algorithm': 'token_chunks_weighted_v2'}, sort_keys=True)
     cache_path = None
     if filing_id:
         slug = config.EMBEDDING_MODEL.split("/")[-1]
         cache_path = config.CACHE_DIR / f"{filing_id}__{slug}.npz"
         if cache_path.exists():
             try:
-                cached = np.load(cache_path)
-                if np.array_equal(cached["hashes"], hashes):
-                    return cached["vectors"]
+                with np.load(cache_path, allow_pickle=False) as cached:
+                    if 'identity' in cached and str(cached['identity']) == identity and np.array_equal(cached["hashes"], hashes):
+                        vectors = cached['vectors']
+                        if vectors.shape == (len(paragraphs), 384) and np.isfinite(vectors).all():
+                            return vectors
             except Exception:
                 pass  # unreadable cache: recompute
     if not paragraphs:
         return np.zeros((0, 384), dtype=np.float32)
     model = _get_model()
-    vectors = model.encode([p["norm"] for p in paragraphs], batch_size=32,
-                           normalize_embeddings=True, show_progress_bar=False)
-    vectors = np.asarray(vectors, dtype=np.float32)
+    # Tokenize without truncation, then preserve all chunks of long disclosures.
+    chunks, groups = [], []
+    limit = min(int(model.max_seq_length)-16, 224)
+    for paragraph in paragraphs:
+        ids = model.tokenizer.encode(paragraph['norm'], add_special_tokens=False, truncation=False, verbose=False)
+        parts = [ids[i:i+limit] for i in range(0, len(ids), limit)] or [[]]
+        indices = []
+        for part in parts:
+            text = model.tokenizer.decode(part, skip_special_tokens=True) or ' '
+            # Re-tokenisation at a subword boundary can expand a chunk slightly.
+            if len(model.tokenizer.encode(text, add_special_tokens=True)) > model.max_seq_length:
+                raise ValueError('Embedding chunk exceeds the model token limit; refusing silent truncation.')
+            indices.append((len(chunks), max(1, len(part))))
+            chunks.append(text)
+        groups.append(indices)
+    encoded = np.asarray(model.encode(chunks, batch_size=32, normalize_embeddings=True,
+                                     show_progress_bar=False), dtype=np.float32)
+    vectors = []
+    for indices in groups:
+        vector = np.average(encoded[[i for i, _ in indices]], axis=0, weights=[w for _, w in indices]).astype(np.float32)
+        vector /= max(float(np.linalg.norm(vector)), 1e-12)
+        vectors.append(vector)
+    vectors = np.stack(vectors)
     if cache_path:
         config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(cache_path, hashes=hashes, vectors=vectors)
+        fd, temporary = tempfile.mkstemp(dir=config.CACHE_DIR, suffix='.npz')
+        os.close(fd)
+        try:
+            np.savez_compressed(temporary, hashes=hashes, vectors=vectors, identity=identity)
+            os.replace(temporary, cache_path)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
     return vectors
 
 
@@ -73,6 +116,11 @@ def tfidf_similarity(old: list[dict], new: list[dict]) -> np.ndarray:
                           token_pattern=r"(?u)\b\w+\b")
     matrix = vec.fit_transform([p["norm"] for p in old] + [p["norm"] for p in new])
     return cosine_similarity(matrix[:len(old)], matrix[len(old):])
+
+
+def literal_similarity(old, new):
+    """Independent literal baseline: identical normalized text is the only match."""
+    return np.asarray([[float(a['norm'] == b['norm']) for b in new] for a in old], dtype=np.float32).reshape(len(old), len(new))
 
 
 def match_one_to_one(sim: np.ndarray, old: list[dict], new: list[dict],

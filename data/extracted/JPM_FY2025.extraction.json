@@ -1,0 +1,35 @@
+{
+  "status": "ok",
+  "method": "item_1a_heading",
+  "warnings": [],
+  "notes": [
+    "2 candidate section headings found (e.g. a table-of-contents entry); the one followed by the longest body was selected.",
+    "34 page artifacts (page numbers, running headers) removed.",
+    "21 paragraphs that were split across a page break were rejoined."
+  ],
+  "section_chars": 111738,
+  "doc_chars": 1164457,
+  "n_start_candidates": 2,
+  "start_marker": "Item 1A. Risk Factors.",
+  "end_marker": "Item 1B. Unresolved Staff Comments.",
+  "n_paragraphs": 612,
+  "n_headings": 58,
+  "start_preview": [
+    "The following discussion sets forth the material risk factors that could affect JPMorganChase’s financial condition and operations. Readers should not consider any descriptions of these factors to be a complete set of all potential risks that could affect the Firm. Any of the risk factors discussed ",
+    "Summary",
+    "The principal risk factors include:",
+    "• Legal and Regulatory risks, including the impact of extensive supervision and regulation, as well as changes to or in the application, interpretation or enforcement of applicable law or executive branch actions, on JPMorganChase’s business and operations; the ways in which differences in regulator"
+  ],
+  "end_preview": [
+    "JPMorganChase’s performance and competitive position could be materially and adversely affected if it is unable to attract or retain qualified employees or to effectively manage succession planning for key leadership roles, such as the Chief Executive Officer, members of the Operating Committee and ",
+    "Advances in technology, such as automation, AI and data science, could lead to workforce displacement. This could require JPMorganChase to invest in additional employee training, manage impacts on morale and retention, and compete for employment candidates who possess more advanced technological ski",
+    "Parts I and II"
+  ],
+  "filing_id": "JPM_FY2025",
+  "source_signature": {
+    "kind": "raw",
+    "sha256": "a74e4fd38fd36c3ff565e2412522a51263730262adfe4394685cad154de86206"
+  },
+  "extraction_version": "2-source-checked",
+  "paragraphs_sha256": "83d72e68b983fe3b1c30355844ded57b7da365e1f3be0be967435359b2acd2ea"
+}

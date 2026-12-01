@@ -1,0 +1,7 @@
+{
+  "embeddings_threshold": 0.60,
+  "tfidf_threshold": 0.30,
+  "minor_max": 0.15,
+  "uncertain_band": 0.10,
+  "escalate_cues": true
+}

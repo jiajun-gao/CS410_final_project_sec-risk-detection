@@ -6,10 +6,12 @@ tunable, not because they are known to be correct.
 """
 from __future__ import annotations
 
-import os
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(ROOT / ".env")
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"              # original filing HTML, as downloaded
 EXTRACTED_DIR = DATA_DIR / "extracted"  # extracted Item 1A text + paragraphs
@@ -17,13 +19,6 @@ MANUAL_DIR = DATA_DIR / "manual"        # manually supplied Risk Factors text
 CACHE_DIR = DATA_DIR / "cache"          # embedding cache
 MANIFEST_PATH = DATA_DIR / "manifest.json"
 ANNOTATION_DIR = ROOT / "annotation"
-
-# SEC asks automated clients to identify themselves. We send a generic client
-# name by default; set SEC_USER_AGENT to include your own contact details
-# (e.g. "Your Name your@email") if EDGAR rejects the default.
-SEC_USER_AGENT = os.environ.get(
-    "SEC_USER_AGENT", "sec-risk-prototype/0.1 (academic course project)"
-)
 
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
 

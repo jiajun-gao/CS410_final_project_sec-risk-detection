@@ -1,8 +1,10 @@
 # Detecting Emerging Risks in Corporate SEC Filings Using Text Mining
 
-**Halfway prototype.** Compares the *Risk Factors* (Item 1A) sections of two consecutive
-annual Form 10-K filings of the same company and helps a reader inspect potentially
-added, deleted, and revised disclosures next to the original text.
+The Streamlit explorer and research agent compare the *Risk Factors* (Item 1A) sections of two consecutive
+annual Form 10-K filings of the same company. Readers can start with the six bundled filings
+from Apple, NVIDIA and Intel, or look up another SEC-listed issuer by name or ticker.
+Each flagged passage links back to the filing. A separate monitor displays market quotes
+and historical prices alongside filing dates for timeline context.
 
 This is **disclosure analysis**. The tool does not predict stock prices, and a change in
 disclosure wording does not prove a change in actual business risk. All labels are
@@ -15,36 +17,51 @@ evaluation) · Zhenhan Zhao (interface, application testing).
 
 ## Install and run
 
-Python 3.10+ (developed on 3.11, Windows). CPU only; no paid APIs.
+Use Python 3.11 and an environment with the packages below. The bundled Explorer and TF-IDF comparison work offline. Live filing discovery requires an SEC contact identity. The AI agent also requires an OpenAI API key and a tool-calling model available to your account.
 
 ```powershell
-python -m venv .venv            # if the project lives in OneDrive, create the venv outside it
+python -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # CPU build, smaller download
-pip install -r requirements.txt
-
-# 1. Download the six filings and extract Item 1A (one-time)
-$env:SEC_USER_AGENT = "Your Name your@email"   # SEC requires automated tools to declare a contact
-python scripts/fetch_filings.py
-
-# 2. Launch the interface
-streamlit run app.py
-
-# Optional
-python -m pytest -q                         # focused checks on synthetic fixtures
-python scripts/smoke_test_app.py            # headless app check on the real filings
-python scripts/build_annotation_sample.py   # regenerate the 20 annotation candidates
+python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+python -m pip install -r requirements.txt
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-The first embedding comparison downloads `all-MiniLM-L6-v2` (about 90 MB) from Hugging
-Face; afterwards it runs offline. TF-IDF needs no model.
+To try the bundled data immediately, run `python -m streamlit run app.py`, select **10-K Risk Diff Explorer**, choose **TF-IDF cosine (baseline)** and press **Compare filings**. This path works without credentials or a database server.
 
-SEC.gov rejects requests that do not declare a contact in the User-Agent. The contact is
-read from the `SEC_USER_AGENT` environment variable and is never written to the
-repository or the manifest. Alternatively, save each filing page from a browser to the
-`raw_path` listed in `data/manifest.json`.
+### Database and credentials
 
-## Data-source manifest
+For MySQL 8, create an empty database and an application user using an administrative connection. This example assumes the app and database run on the same machine. Choose a password locally and use the same value in your private `.env`.
+
+```sql
+CREATE DATABASE riskdiff CHARACTER SET utf8mb4;
+CREATE USER 'riskdiff'@'localhost' IDENTIFIED BY 'replace-with-your-own-password';
+GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON riskdiff.* TO 'riskdiff'@'localhost';
+```
+
+Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` in `.env`. The application creates its seven tables on connection. Administrators can also create them with [sql/schema.sql](sql/schema.sql). For local SQLite, set `RISKDIFF_DATABASE_URL=sqlite:///data/cache/riskdiff.sqlite3` and launch from the repository root. SQLite uses the same repository and query paths. If the configured database is unreachable, the bundled Explorer still works and the status view offers connection guidance.
+
+Set `SEC_USER_AGENT` to your name and contact email. Set `LLM_API_KEY` and `LLM_MODEL` for the agent. Keep `.env` local. The agent sends your question, recent chat context and retrieved evidence to OpenAI. Completed queries, tool traces and replies are logged in the configured database. OpenAI API usage is billed by the provider.
+
+After editing `.env`, start or restart the app from the repository root with `python -m streamlit run app.py`. Open **Database & Cache Status** to confirm which backend is connected.
+
+### Using the four views
+
+- **10-K Risk Diff Explorer.** Compare the bundled issuers immediately or open **Find a company on EDGAR** to look up a ticker or name and store the latest two original 10-Ks. Review extraction previews and warnings, choose alignment settings, then compare or export. For newly discovered issuers the FY label uses the year of the period-end date. The SEC period end and filing date are displayed separately.
+- **Live AI SEC Agent.** Select **Microsoft filings and quote** to request a comparison of Microsoft’s latest two 10-Ks and a dated quote. Expand **Tool execution trace** to see where the filing metadata, passages, comparison and quote came from. Under **Cited passages**, review the preliminary label, paragraph ID, filing date and SEC source for each side of a revision. The five declared tools cover company resolution, filing retrieval, comparison, stored keyword search, and market data. The model has no SQL execution tool.
+- **Stock Price Monitor.** Start with the database companies, add a ticker, and select 1M through 2Y of daily history. The monitor supports manual refresh and a timed refresh while the view is open. Quotes carry a source timestamp and available currency. Filing-date markers provide timeline context only.
+- **Database & Cache Status.** Inspect counts, individual filings, extraction methods and warnings. Refresh downloads the selected SEC document and re-extracts Item 1A. Changed paragraphs invalidate comparisons that used them.
+
+The SEC ticker directory is cached for 24 hours and submissions for 15 minutes. The app checks accession numbers before downloading documents and reuses comparisons with matching source paragraphs and settings. When EDGAR is unavailable, stored filings are identified as such. Market data uses a two-minute cache and retains the original timestamp on fallback. The first embedding comparison downloads MiniLM (about 90 MB). TF-IDF needs no model download.
+
+```powershell
+python -m pytest -q
+python scripts/smoke_test_app.py
+python scripts/fetch_filings.py              # reconstitute the bundled documents/extractions
+python scripts/build_annotation_sample.py    # regenerate the 20 candidates
+```
+
+## Bundled filings and extraction results
 
 Source: SEC EDGAR (public). Machine-readable copy with URLs, retrieval times, sizes, and
 SHA-256 hashes: [data/manifest.json](data/manifest.json). These were the two most recent
@@ -84,27 +101,35 @@ years; they were correct.
 
 ```
 app.py                      Streamlit interface
+.streamlit/config.toml      theme colours and fonts
 riskdiff/
   config.py                 scope (companies, filings), paths, all heuristic defaults
-  ingest.py                 EDGAR download, manifest
+  ingest.py, edgar_live.py  bundled downloads, live SEC discovery and metadata cache
+  db.py, research.py        SQL repository and shared research operations
+  agent.py, live_ui.py      OpenAI tools, citations and database inspection
+  market.py, market_ui.py   quotes, snapshots, watchlist and filing timeline
   extract.py                HTML -> text blocks, Item 1A location, warnings
   preprocess.py             paragraph segmentation, IDs, normalisation, heading context
   align.py                  embeddings (cached), TF-IDF, one-to-one matching
   changes.py                change labels, review cues, review priority, word diff
   export.py                 CSV/JSON export, annotation template, candidate sampling
   pipeline.py               glue between the stages
+  theme.py                  stylesheet, change map and passage-card rendering
 scripts/                    fetch_filings, build_annotation_sample, smoke_test_app
-tests/test_pipeline.py      focused checks (synthetic fixtures only)
+tests/                      pipeline, EDGAR, SQL, agent, market and Streamlit tests
+sql/schema.sql              standalone MySQL 8 schema
 data/raw/                   original filing HTML        data/extracted/  extracted text, paragraphs, diagnostics
-data/manual/                manually supplied text      data/cache/      embedding cache
+data/manual/                manually supplied text      data/cache/      model vectors and EDGAR metadata
 annotation/                 guidelines, blank template, 20 candidate examples
 docs/evaluation_plan.md     plan for the ~200-example evaluation (not run)
 ```
 
 ## Pipeline
 
-1. **Ingestion.** Download the primary 10-K document for each filing; store it unchanged
-   in `data/raw/` and record metadata in the manifest.
+1. **Ingestion.** The bundled corpus keeps original filing HTML in `data/raw/` with a manifest.
+   Live lookup resolves the name or ticker to a CIK and checks the issuer’s SEC submissions for original
+   10-Ks. It reuses stored filings by accession and sends newly downloaded documents to the same
+   extractor. The database stores the source URL, raw document hash, extraction diagnostics and paragraphs.
 2. **Section extraction.** Flatten the HTML into ordered text blocks (one per leaf block
    element or table row). Find every block that looks like an "Item 1A" heading and span
    to the next "Item 1B / 1C / 2" heading; the table-of-contents entry gives a near-empty
@@ -113,10 +138,10 @@ docs/evaluation_plan.md     plan for the ~200-example evaluation (not run)
    numbers, "Table of Contents" links, and running headers/footers are removed, and
    paragraphs cut by a page break are rejoined. Warnings are raised when the section is
    missing, short, implausibly large, lacks an end marker, or came from the fallback.
-   The app shows the start/end markers, first and last passages, and section length, and
-   accepts manually pasted text (stored in `data/manual/`), which then takes precedence.
-   A comparison is blocked when extraction failed and needs explicit confirmation when
-   it is uncertain.
+   The Explorer shows the start/end markers, first and last passages, and section length, and
+   accepts manually pasted text. Bundled overrides use `data/manual/`; live overrides use the database.
+   Failed extraction blocks comparison. The Explorer asks readers to confirm uncertain boundaries,
+   and the agent displays extraction warnings alongside the affected findings.
 3. **Paragraph preprocessing.** Each block becomes a paragraph with a stable ID
    (`<filing>_p<position>`), original text, normalised text, a content hash, and heading
    context. Headings (bold, italic/underlined, or larger-font short blocks) are kept as
@@ -195,22 +220,19 @@ semiconductor supply and manufacturing, export restrictions, cybersecurity, regu
 supplier and customer dependence - are things to look for, not findings. Report a change
 only when the filing text shown in the tool supports it.
 
-## Verification performed
+## Verification
 
-- `python -m pytest -q`: 17 checks pass on **synthetic** fixtures - Item 1A chosen over
-  its table-of-contents entry; page artifacts removed and headings kept; missing/short
-  section warnings; normalisation keeps numbers, punctuation, negation; unchanged
-  passages; minor rewording; substantially reworded but related passages (TF-IDF, and
-  the real embedding model); numeric change and negation change surfaced in otherwise
-  near-identical passages; potential additions and deletions; no duplicate one-to-one
-  assignments (including a contested case and a random matrix); weak matches labelled
-  uncertain; exports with blank human labels; diff rendering.
-- All six real filings downloaded and extracted; boundaries inspected.
-- All three real filing pairs compared with both alignment methods.
-- `scripts/smoke_test_app.py`: the app starts and completes a real Apple comparison with
-  both methods. The Streamlit server was also started and answered HTTP requests.
-- Not done: clicking through the interface in a browser by a person, and any measurement
-  of label quality.
+**37 automated tests passed**, including all 17 original pipeline tests and the real MiniLM alignment check. The tests exercise extraction boundaries, paragraph matching, export, EDGAR lookup, cache reuse, database transactions, agent tool dispatch, market-data fallback and the Streamlit workflow.
+
+| Check | Verified result |
+| --- | --- |
+| Bundled Explorer | The Apple comparison completed with both embeddings and TF-IDF, including with MySQL offline. |
+| MySQL 8.4 | Both automatic table creation and the standalone schema were exercised. Six filings, 984 paragraphs and 183 Intel TF-IDF change rows survived a database round-trip. |
+| Stock monitor | A live MSFT request returned 64 daily bars for the three-month view. Its timestamped quote was saved to SQLite and read back. |
+| EDGAR and OpenAI | Mocked services exercised filing retrieval, extraction, comparison, citations and tool errors. A combined live Microsoft run remains unverified and requires a configured SEC contact and OpenAI credentials. |
+| Intel repair and annotation sample | Re-extracting FY2024 from the original HTML yielded 162 passages. The regenerated 20-example sample includes all six preliminary labels for each of the three bundled companies. |
+
+These checks establish software behavior. Measuring how accurately the labels identify disclosure changes requires a human-annotated evaluation set. See the [evaluation plan](docs/evaluation_plan.md).
 
 ## Known limitations
 
@@ -230,34 +252,16 @@ only when the filing text shown in the tool supports it.
   flattened to one line per row.
 - Paragraph IDs are positional: stable for a given extraction, but they change if the
   extraction rules change.
-- Six filings from three large technology companies; nothing here generalises yet.
+- The bundled evaluation corpus covers three technology companies. Live discovery expands coverage; extraction and label quality have not been validated across all issuers.
 
-## Milestone checklist
+## Remaining research and deployment work
 
-**Implemented (halfway milestone)**
-
-- [x] Six real 10-K filings for Apple, NVIDIA, Intel with a data-source manifest
-- [x] Item 1A extraction with table-of-contents handling, artifact removal, warnings,
-      previews, and a manual-text override
-- [x] Paragraph segmentation with IDs, original and normalised text, heading context
-- [x] Cached embedding alignment and TF-IDF baseline; deterministic one-to-one matching
-      with a configurable threshold, unmatched passages kept, ambiguous matches flagged
-- [x] Preliminary change labels, number/negation review cues, documented defaults
-- [x] Transparent review-priority ranking with a reason per passage
-- [x] Streamlit interface with selectors, counts, filters, side-by-side word-level diff,
-      source links, extraction preview, CSV/JSON export
-- [x] Annotation template, guidance, 20 candidate examples with blank human labels
-- [x] Evaluation plan; focused tests
-
-**Remaining (second half) - not implemented, no interface controls**
-
-- [ ] Expansion to about 10 companies
+- [ ] Expand the manually evaluated corpus to about 10 companies
 - [ ] Form 10-Q support
 - [ ] Management's Discussion and Analysis extraction
 - [ ] Robust split/merge and many-to-many alignment
 - [ ] Full automated risk categorisation
-- [ ] Generative summaries
 - [ ] Model fine-tuning
 - [ ] Completed ~200-example annotation
 - [ ] Formal evaluation and performance claims (plan: `docs/evaluation_plan.md`)
-- [ ] Production deployment, accounts, database infrastructure
+- [ ] Production deployment and account management

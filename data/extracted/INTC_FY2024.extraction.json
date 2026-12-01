@@ -1,22 +1,30 @@
 {
-  "status": "manual",
-  "method": "manual",
-  "warnings": [],
-  "notes": [
-    "Risk Factors text was supplied manually; automatic extraction was bypassed."
+  "status": "uncertain",
+  "method": "risk_factors_heading_fallback",
+  "warnings": [
+    "No usable 'Item 1A' heading was found. The section was located from a standalone 'Risk Factors' heading and the next recognised section title; verify the start and end previews before relying on this comparison."
   ],
-  "section_chars": 57,
-  "doc_chars": null,
-  "n_start_candidates": 0,
-  "start_marker": "(manual)",
-  "end_marker": "(manual)",
-  "n_paragraphs": 1,
-  "n_headings": 0,
+  "notes": [
+    "28 page artifacts (page numbers, running headers) removed.",
+    "7 paragraphs that were split across a page break were rejoined."
+  ],
+  "section_chars": 101482,
+  "doc_chars": 465512,
+  "n_start_candidates": 1,
+  "start_marker": "Risk Factors",
+  "end_marker": "Sales and Marketing",
+  "n_paragraphs": 162,
+  "n_headings": 24,
   "start_preview": [
-    "We face intense competition across our product portfolio."
+    "The following summarizes the material factors that make an investment in our securities speculative or risky. When any one or more of the following risks materialize from time to time, our business, reputation, financial condition, cash flows, and results of operations can be materially and adversel",
+    "We are in a highly competitive and rapidly changing industry.",
+    "The industry in which we operate is highly competitive and subject to rapid technological, geopolitical, and market developments; changes in industry standards; changes in customer and end-user needs, expectations, and preferences; and frequent product introductions and improvements. When we do not ",
+    "We face intense competition across our product portfolio. Our competitors include companies offering platform products, such as AMD and Qualcomm; accelerator products such as GPUs, including those offered by NVIDIA; other accelerator products such as ASICs, application-specific standard products, an"
   ],
   "end_preview": [
-    "We face intense competition across our product portfolio."
+    "Our initiatives and new legal requirements with respect to corporate responsibility matters present various risks.",
+    "Our corporate responsibility initiatives could expose us to heightened scrutiny and numerous financial, legal, reputational, operational, compliance, and other risks, including lost customer opportunities, which could negatively impact us. Our achievement of initiatives, aspirations, and goals relat",
+    "In addition, we are or expect to become subject to various new or proposed climate-related and other sustainability laws and regulations, including, for example, the state of California's new climate change disclosure requirements, the EU's new Corporate Sustainability Reporting Directive, and the S"
   ],
   "filing_id": "INTC_FY2024"
 }

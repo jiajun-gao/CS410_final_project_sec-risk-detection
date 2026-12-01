@@ -3,6 +3,9 @@ passages probably correspond"; it says nothing about whether they changed
 (see changes.py)."""
 from __future__ import annotations
 
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
 import numpy as np
 
 from . import config
@@ -40,9 +43,9 @@ def embed_paragraphs(paragraphs: list[dict], filing_id: str | None = None) -> np
         cache_path = config.CACHE_DIR / f"{filing_id}__{slug}.npz"
         if cache_path.exists():
             try:
-                cached = np.load(cache_path)
-                if np.array_equal(cached["hashes"], hashes):
-                    return cached["vectors"]
+                with np.load(cache_path) as cached:
+                    if np.array_equal(cached["hashes"], hashes):
+                        return cached["vectors"]
             except Exception:
                 pass  # unreadable cache: recompute
     if not paragraphs:
@@ -52,8 +55,19 @@ def embed_paragraphs(paragraphs: list[dict], filing_id: str | None = None) -> np
                            normalize_embeddings=True, show_progress_bar=False)
     vectors = np.asarray(vectors, dtype=np.float32)
     if cache_path:
-        config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(cache_path, hashes=hashes, vectors=vectors)
+        temp_path = None
+        try:
+            config.CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(dir=config.CACHE_DIR, delete=False) as temp:
+                temp_path = Path(temp.name)
+                np.savez_compressed(temp, hashes=hashes, vectors=vectors)
+            temp_path.replace(cache_path)
+        except OSError:
+            # The computation remains usable if another reader has locked the cache file.
+            pass
+        finally:
+            if temp_path:
+                temp_path.unlink(missing_ok=True)
     return vectors
 
 

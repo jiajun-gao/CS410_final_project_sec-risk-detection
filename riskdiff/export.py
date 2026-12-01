@@ -128,15 +128,17 @@ def sample_candidates(flat_by_pair: dict[str, list[dict]], n: int = 20) -> list[
     queues = {k: interleave(v) for k, v in cells.items()}
     picked: list[dict] = []
     pairs = sorted(flat_by_pair)
+    # Visit every available (pair, label) once before repeating any cell.
+    cell_order = [
+        (label, pairs[(label_index + rotation) % len(pairs)])
+        for rotation in range(len(pairs))
+        for label_index, label in enumerate(changes.LABELS)
+    ]
     while len(picked) < n and any(queues.values()):
-        for label in changes.LABELS:
-            for offset in range(len(pairs)):
-                # rotate the starting company per label so no company dominates
-                pair = pairs[(offset + changes.LABELS.index(label) + len(picked)) % len(pairs)]
-                q = queues.get((label, pair))
-                if q:
-                    picked.append(q.pop(0))
+        for cell in cell_order:
+            queue = queues.get(cell)
+            if queue:
+                picked.append(queue.pop(0))
+                if len(picked) == n:
                     break
-            if len(picked) >= n:
-                break
     return picked

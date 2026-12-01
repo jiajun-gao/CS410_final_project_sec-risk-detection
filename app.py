@@ -1,4 +1,4 @@
-"""Streamlit interface for the halfway prototype.
+"""Streamlit interface for SEC disclosure analysis.
 
 Run:  streamlit run app.py
 """
@@ -8,37 +8,85 @@ import html
 
 import streamlit as st
 
-from riskdiff import align, changes, config, export, ingest, pipeline
+from sqlalchemy.exc import SQLAlchemyError
 
-st.set_page_config(page_title="10-K Risk Factor Changes", layout="wide")
+from riskdiff import align, changes, config, db, edgar_live, export, ingest, pipeline, theme
+from riskdiff.research import Research, company_from
 
-st.markdown("""
-<style>
-.rd-box {border:1px solid rgba(128,128,128,.35); border-radius:6px; padding:.7rem .9rem;
-         line-height:1.55; font-size:.93rem; min-height:3rem; overflow-wrap:anywhere;}
-.rd-empty {color:rgba(128,128,128,.95); font-style:italic; background:rgba(128,128,128,.08);}
-.rd-del {background:rgba(255,80,80,.28); text-decoration:line-through; border-radius:3px; padding:0 2px;}
-.rd-add {background:rgba(60,190,90,.30); border-radius:3px; padding:0 2px;}
-.rd-head {font-size:.8rem; color:rgba(128,128,128,1); margin-bottom:.25rem;}
-</style>
-""", unsafe_allow_html=True)
+st.set_page_config(page_title="riskdiff: 10-K risk factor changes", page_icon="▤", layout="wide")
+theme.inject()
 
-LABEL_ICON = {
-    changes.UNCHANGED: "⚪", changes.MINOR: "🟡", changes.SUBSTANTIVE: "🟠",
-    changes.ADDITION: "🟢", changes.DELETION: "🔴", changes.UNCERTAIN: "🟣",
-}
 METHODS = {"Sentence embeddings (all-MiniLM-L6-v2)": "embeddings", "TF-IDF cosine (baseline)": "tfidf"}
 
-st.title("Risk Factor disclosure changes in consecutive 10-K filings")
-st.caption(
-    "Halfway prototype. Labels are preliminary heuristic flags intended to direct human review "
-    "of disclosure text; thresholds have not been validated. A change in disclosure wording "
-    "does not prove a change in actual business risk, and nothing here predicts stock prices."
-)
+@st.cache_resource(show_spinner=False, ttl=120)
+def connection():
+    try:
+        return db.default_repository()
+    except (SQLAlchemyError, ValueError, OSError):
+        return None
+
+
+repo = connection()
+research = Research(repo) if repo is not None else None
+theme.sidebar_brand()
+views = ("10-K Risk Diff Explorer", "Live AI SEC Agent", "Stock Price Monitor", "Database & Cache Status")
+view = st.sidebar.radio("Workspace", views)
+if repo is None:
+    st.sidebar.caption("Database offline. The bundled filings still work in the Explorer.")
+    if st.sidebar.button("Reconnect database"):
+        connection.clear()
+        st.rerun()
+if view != views[0]:
+    from riskdiff import live_ui, market_ui
+    if view == views[1]:
+        live_ui.render_agent(repo)
+    elif view == views[2]:
+        market_ui.render(repo)
+    else:
+        live_ui.render_status(repo)
+    st.stop()
+
+# The header needs the sidebar selection, which is made after the EDGAR lookup below
+# (a lookup can change the selected company), so reserve its place first.
+hero_slot = st.container()
 
 # --- selectors ----------------------------------------------------------------
 
-records = ingest.filing_records()
+with st.expander("Add a company from EDGAR"):
+    with st.form("find_edgar", border=False):
+        query = st.text_input("Company name or ticker", placeholder="Microsoft or MSFT")
+        fetch = st.form_submit_button("Fetch latest two 10-Ks", disabled=repo is None)
+    if repo is None:
+        st.caption("Looking up new companies needs the database. See Database & Cache Status.")
+    if fetch:
+        try:
+            with st.spinner("Checking EDGAR and extracting Item 1A…"):
+                fetched = research.fetch_company_10k_filings(query.strip())
+            for warning in fetched["warnings"]:
+                st.warning(warning)
+            if fetched["filings"]:
+                st.session_state["explorer_company"] = fetched["filings"][0]["ticker"]
+                for f in fetched["filings"]:
+                    st.caption(f"{f['filing_id']}: metadata from {f['metadata_source']}, text from {f['document_source']}")
+            else:
+                st.info("No original annual 10-K was found for this company.")
+        except edgar_live.EdgarError as exc:
+            st.error(str(exc))
+        except SQLAlchemyError:
+            st.error("The database could not store the filing. Check the connection and database permissions.")
+        except (ValueError, OSError):
+            st.error("The filing or its cache could not be read. Check the source and local cache permissions.")
+
+bundled = {r["filing_id"]: r for r in ingest.filing_records()}
+catalog = bundled.copy()
+if repo is not None:
+    try:
+        for company in repo.companies():
+            catalog.update({r["filing_id"]: r for r in repo.filings(company["ticker"])})
+    except SQLAlchemyError:
+        st.warning("Could not read the database. Showing bundled filings.")
+        repo = research = None
+records = catalog.values()
 by_ticker: dict[str, list[dict]] = {}
 for rec in records:
     by_ticker.setdefault(rec["ticker"], []).append(rec)
@@ -47,16 +95,16 @@ for recs in by_ticker.values():
 
 
 def period_label(rec: dict) -> str:
-    return f"{rec['fiscal_year']} (period ended {rec['fiscal_period_end']})"
+    return f"{rec['fiscal_year']}, period ended {theme.fmt_date(rec['fiscal_period_end'])}"
 
 
 with st.sidebar:
     st.header("Comparison")
     ticker = st.selectbox("Company", list(by_ticker),
-                          format_func=lambda t: f"{config.COMPANIES[t]['name']} ({t})")
+                          format_func=lambda t: f"{by_ticker[t][0]['company']} ({t})", key="explorer_company")
     filings = by_ticker[ticker]
-    old_rec = st.selectbox("Old filing period", filings, index=0, format_func=period_label)
-    new_rec = st.selectbox("New filing period", filings, index=len(filings) - 1, format_func=period_label)
+    old_rec = st.selectbox("Earlier filing", filings, index=0, format_func=period_label)
+    new_rec = st.selectbox("Later filing", filings, index=len(filings) - 1, format_func=period_label)
     method_name = st.selectbox("Alignment method", list(METHODS))
     method = METHODS[method_name]
     threshold = st.slider(
@@ -77,68 +125,74 @@ with st.sidebar:
 
 old_id, new_id = old_rec["filing_id"], new_rec["filing_id"]
 
-# --- source metadata ----------------------------------------------------------
+# --- header and source metadata ---------------------------------------------------
 
-st.subheader("Source filings")
-cols = st.columns(2)
-for col, side, rec in ((cols[0], "Old", old_rec), (cols[1], "New", new_rec)):
-    with col:
-        st.markdown(
-            f"**{side}: {rec['company']} - Form {rec['form']}, {rec['fiscal_year']}**  \n"
-            f"Fiscal period ended: {rec['fiscal_period_end']}  \n"
-            f"Filed with SEC: {rec['filing_date']}  \n"
-            f"Accession no.: {rec['accession_number']}  \n"
-            f"[Filing document on SEC.gov]({rec['source_url']}) · [Filing index]({rec['index_url']})"
-        )
+with hero_slot:
+    theme.hero(old_rec["company"], ticker, old_rec, new_rec)
+    theme.filing_pair(old_rec, new_rec)
 
 # --- extraction preview and warnings --------------------------------------------
 
 
 def show_extraction(side: str, rec: dict) -> dict:
     fid = rec["filing_id"]
-    meta, paragraphs = pipeline.load_extraction(fid)
+    stored = repo is not None and "revision" in rec
+    meta, paragraphs = repo.extraction(fid) if stored else pipeline.load_extraction(fid)
     status = meta["status"]
+    verdict = {"ok": "looks complete", "manual": "uses your pasted text",
+               "uncertain": "needs your check", "failed": "failed", "missing": "is missing"}.get(status, status)
+    icon = {"ok": ":material/check_circle:", "manual": ":material/edit_note:",
+            "uncertain": ":material/error:"}.get(status, ":material/cancel:")
     with st.expander(
-        f"{side} filing - Item 1A extraction: {status.upper()} · "
-        f"{meta['section_chars']:,} characters · {meta['n_paragraphs']} paragraphs",
-        expanded=status not in ("ok", "manual"),
+        f"{side} filing, {rec['fiscal_year']}: Item 1A {verdict} "
+        f"({meta['section_chars']:,} characters, {meta['n_paragraphs']} paragraphs)",
+        expanded=status not in ("ok", "manual"), icon=icon,
     ):
         for w in meta["warnings"]:
             st.warning(w)
         for n in meta["notes"]:
             st.info(n)
         if meta["section_chars"]:
-            share = f" ({meta['section_chars'] / meta['doc_chars']:.0%} of the filing text)" if meta.get("doc_chars") else ""
-            st.markdown(
-                f"**Method:** `{meta['method']}` · **Section length:** {meta['section_chars']:,} characters{share} · "
-                f"**Paragraphs:** {meta['n_paragraphs']} (of which headings: {meta['n_headings']})")
-            st.markdown(f"**Start marker:** {html.escape(meta['start_marker'])}  \n"
-                        f"**End marker (first text after the section):** {html.escape(meta['end_marker'])}")
-            st.markdown("**First passages of the extracted section**")
-            for t in meta["start_preview"]:
-                st.text(t)
-            st.markdown("**Last passages of the extracted section**")
-            for t in meta["end_preview"]:
-                st.text(t)
-            st.caption(f"Full extracted text: data/extracted/{fid}.txt · original filing: data/raw/{fid}.htm")
-        st.markdown("**Manual override** - paste the Risk Factors text if the extraction above is wrong.")
+            theme.diagnostics(meta)
+            theme.excerpts(meta["start_preview"], meta["end_preview"],
+                           meta["start_marker"], meta["end_marker"])
+            st.caption(f"Extracted passages from {repo.backend}." if stored else
+                       f"Full extracted text: data/extracted/{fid}.txt. Original filing: data/raw/{fid}.htm")
+        st.markdown("**Fix the extraction by hand.** Paste the Risk Factors text if the boundaries above are wrong.")
         manual = st.text_area("Risk Factors text (blank line between paragraphs)", key=f"manual_{fid}", height=140)
         c1, c2 = st.columns(2)
         if c1.button("Use this text", key=f"use_{fid}", disabled=not manual.strip()):
-            pipeline.save_manual_text(fid, manual)
+            if fid in bundled:
+                pipeline.save_manual_text(fid, manual)
+            if stored:
+                override, passages = pipeline.prepare_section(fid, pipeline.manual_section(manual))
+                repo.save_filing(company_from(rec), rec, override, passages)
             st.session_state.pop("result", None)
             st.rerun()
         if status == "manual" and c2.button("Discard manual text and re-extract", key=f"clear_{fid}"):
-            pipeline.clear_manual_text(fid)
+            if fid in bundled:
+                pipeline.clear_manual_text(fid)
+                if stored:
+                    automatic, passages = pipeline.load_extraction(fid)
+                    repo.save_filing(company_from(rec), rec, automatic, passages)
+            else:
+                research.refresh(rec)
             st.session_state.pop("result", None)
             st.rerun()
     return meta
 
 
-st.subheader("Extraction check")
-st.caption("Verify that each extracted section really is Item 1A before trusting a comparison.")
-old_meta = show_extraction("Old", old_rec)
-new_meta = show_extraction("New", new_rec)
+theme.step(1, "Check the extraction",
+           "Confirm each section really is Item 1A, from its first passage to its last, before trusting a comparison.")
+try:
+    old_meta = show_extraction("Earlier", old_rec)
+    new_meta = show_extraction("Later", new_rec) if old_id != new_id else old_meta
+except edgar_live.EdgarError as exc:
+    st.error(str(exc))
+    st.stop()
+except SQLAlchemyError:
+    st.error("Could not read or update the stored extraction. Check the database connection.")
+    st.stop()
 
 # --- comparison -----------------------------------------------------------------
 
@@ -146,20 +200,22 @@ blocking = []
 if old_id == new_id:
     blocking.append("Select two different filing periods.")
 elif old_rec["fiscal_period_end"] > new_rec["fiscal_period_end"]:
-    blocking.append("The old filing period must precede the new one.")
-for side, meta in (("old", old_meta), ("new", new_meta)):
+    blocking.append("The earlier filing must precede the later one. Swap the two filings in the sidebar.")
+for side, meta in (("earlier", old_meta), ("later", new_meta)):
     if meta["status"] in ("missing", "failed") or meta["n_paragraphs"] == 0:
         blocking.append(f"No Risk Factors text is available for the {side} filing. "
                         + " ".join(meta["warnings"]))
 
-uncertain = [s for s, m in (("old", old_meta), ("new", new_meta)) if m["status"] == "uncertain"]
+uncertain = [s for s, m in (("earlier", old_meta), ("later", new_meta)) if m["status"] == "uncertain"]
 accept_uncertain = True
 if uncertain and not blocking:
     st.warning(f"Extraction of the {' and '.join(uncertain)} filing is uncertain (see warnings above). "
                f"Check the previews, or supply the text manually.")
     accept_uncertain = st.checkbox("I have checked the previews; compare anyway", key=f"accept_{old_id}_{new_id}")
 
-st.subheader("Comparison")
+theme.step(2, "Review the changes",
+           "Passages are ranked by review priority, a transparent ordering heuristic. "
+           "It is not a measure of financial severity, probability or importance.")
 for msg in blocking:
     st.error(msg)
 
@@ -169,15 +225,26 @@ if run and not blocking:
     else:
         try:
             with st.spinner("Aligning paragraphs (the first embedding run downloads the model and can take a minute)..."):
-                st.session_state["result"] = pipeline.compare_filings(
-                    old_id, new_id, method=method, threshold=threshold,
-                    minor_max=minor_max, escalate_cues=escalate)
+                if research is None:
+                    result = pipeline.compare_filings(old_id, new_id, method=method, threshold=threshold,
+                                                      minor_max=minor_max, escalate_cues=escalate)
+                else:
+                    for filing in (old_rec, new_rec):
+                        if filing["filing_id"] in bundled:
+                            research.import_bundled(filing)
+                    result, source = research.compare(repo.filing(old_id), repo.filing(new_id),
+                                                      method, threshold, minor_max, escalate)
+                    st.caption(f"Comparison source: {source}")
+                st.session_state["result"] = result
         except align.ModelUnavailable as exc:
             st.session_state.pop("result", None)
             st.error(f"The embedding model is unavailable. {exc}")
             st.info("Install `sentence-transformers` and allow a one-time model download, "
                     "or choose the TF-IDF alignment method, which needs no model.")
-        except Exception as exc:  # show the failure rather than a blank page
+        except SQLAlchemyError:
+            st.session_state.pop("result", None)
+            st.error("Could not read or save the comparison. Check the database connection.")
+        except Exception as exc:
             st.session_state.pop("result", None)
             st.error(f"Comparison failed: {exc}")
 
@@ -185,29 +252,38 @@ result = st.session_state.get("result")
 if result and (result["old_filing"]["filing_id"], result["new_filing"]["filing_id"]) != (old_id, new_id):
     result = None  # selection changed since the last run
 
+if result and repo is not None:
+    # Another session or the status view may have refreshed the source paragraphs.
+    for side, rec in (("old_filing", old_rec), ("new_filing", new_rec)):
+        if "revision" in rec and result[side].get("revision") != rec["revision"]:
+            result = None
+            break
 if not result:
     if not blocking:
-        st.info("Choose settings in the sidebar and press **Compare filings**.")
+        st.info("Choose the alignment settings in the sidebar, then press **Compare filings**.",
+                icon=":material/compare_arrows:")
     st.stop()
 
 params = result["params"]
 st.caption(
-    f"Showing: {result['old_filing']['filing_id']} → {result['new_filing']['filing_id']} · "
-    f"alignment: {params['method']} · threshold: {params['threshold']:.2f} · "
-    f"minor-edit cutoff: {params['minor_max']:.2f}. Press **Compare filings** again after changing settings.")
+    f"Showing {result['old_filing']['filing_id']} against {result['new_filing']['filing_id']} with "
+    f"{params['method']} alignment, threshold {params['threshold']:.2f}, minor-edit cutoff "
+    f"{params['minor_max']:.2f}. Press **Compare filings** again after changing settings.")
 
 rows = result["rows"]
 if not rows:
     st.warning("The comparison produced no results (both sections are empty).")
     st.stop()
 
-st.markdown("**Counts by preliminary change label**")
-count_cols = st.columns(len(changes.LABELS))
-for col, label in zip(count_cols, changes.LABELS):
-    col.metric(f"{LABEL_ICON[label]} {label}", result["counts"][label])
+order = [changes.ADDITION, changes.DELETION, changes.SUBSTANTIVE, changes.UNCERTAIN, changes.MINOR, changes.UNCHANGED]
+for col, label in zip(st.columns(len(order)), order):
+    with col, st.container(key=theme.metric_key(label)):
+        st.metric(label, result["counts"][label])
+
+theme.change_map(result)
 
 default_labels = [l for l in changes.LABELS if l != changes.UNCHANGED]
-f1, f2, f3 = st.columns([3, 1, 1])
+f1, f2, f3 = st.columns([3, 1, 1], vertical_alignment="bottom")
 selected = f1.multiselect("Show labels", changes.LABELS, default=default_labels)
 include_headings = f2.checkbox("Include headings", value=True)
 page_size = f3.selectbox("Results per page", [10, 25, 50, 100], index=1)
@@ -217,55 +293,30 @@ visible = [r for r in rows if r["label"] in selected
 
 d1, d2, _ = st.columns([1, 1, 3])
 pair_name = f"{result['old_filing']['filing_id']}__{result['new_filing']['filing_id']}__{params['method']}"
-d1.download_button("Download all results (CSV)", export.results_csv(result),
-                   file_name=f"{pair_name}.csv", mime="text/csv")
-d2.download_button("Download all results (JSON)", export.results_json(result),
-                   file_name=f"{pair_name}.json", mime="application/json")
+d1.download_button("Download CSV", export.results_csv(result), icon=":material/download:",
+                   file_name=f"{pair_name}.csv", mime="text/csv", use_container_width=True)
+d2.download_button("Download JSON", export.results_json(result), icon=":material/data_object:",
+                   file_name=f"{pair_name}.json", mime="application/json", use_container_width=True)
 
 if not visible:
-    st.info("No passages match the selected label filters.")
+    st.info("No passages match the selected labels. Add a label above to see passages.")
     st.stop()
 
 n_pages = (len(visible) - 1) // page_size + 1
-page = st.number_input(f"Page (1-{n_pages})", 1, n_pages, 1) if n_pages > 1 else 1
-st.markdown(f"**{len(visible)} passages**, ranked by review priority "
-            f"(a transparent ordering heuristic - not financial severity, probability, or importance).")
+page = st.columns([1, 4])[0].number_input(f"Page (1-{n_pages})", 1, n_pages, 1) if n_pages > 1 else 1
+first = (page - 1) * page_size
+shown = visible[first: first + page_size]
+st.markdown(f'<div class="rd-summary">{len(visible)} passages <span>match these filters. '
+            f'Showing {first + 1} to {first + len(shown)}, highest review priority first.</span></div>',
+            unsafe_allow_html=True)
+theme.diff_key()
 
-
-def passage_box(par: dict | None, body_html: str | None, missing_msg: str) -> None:
-    if par is None:
-        st.markdown(f'<div class="rd-box rd-empty">{missing_msg}</div>', unsafe_allow_html=True)
-        return
-    context = " › ".join(x for x in (par["section"], par["heading"]) if x)
-    kind = "heading" if par["kind"] == "heading" else "paragraph"
-    st.markdown(f'<div class="rd-head">{html.escape(par["id"])} · {kind}'
-                + (f' · under: {html.escape(context[:160])}' if context else "") + "</div>"
-                f'<div class="rd-box">{body_html}</div>', unsafe_allow_html=True)
-
-
-for r in visible[(page - 1) * page_size: page * page_size]:
+old_fy, new_fy = result["old_filing"]["fiscal_year"], result["new_filing"]["fiscal_year"]
+for r in shown:
     o, n = r["old"], r["new"]
-    with st.container(border=True):
-        sim = f"{r['similarity']:.2f}" if r["similarity"] is not None else "n/a (unmatched)"
-        chg = f"{r['change_ratio']:.0%}" if r["change_ratio"] is not None else "n/a"
-        st.markdown(
-            f"**#{r['rank']} · {LABEL_ICON[r['label']]} {r['label']}** · review priority {r['priority']:.2f} · "
-            f"similarity {sim} · tokens changed {chg}")
-        st.markdown(f"**Why flagged:** {html.escape(r['reason'])}")
-        if o and n:
-            old_html, new_html = changes.diff_html(o["text"], n["text"])
-        else:
-            old_html = html.escape(o["text"]) if o else None
-            new_html = html.escape(n["text"]) if n else None
-        left, right = st.columns(2)
-        with left:
-            st.markdown(f"**Old · {result['old_filing']['fiscal_year']}**")
-            passage_box(o, old_html, "No corresponding passage was matched in the old filing. "
-                                     "This passage may be new, or its counterpart fell below the matching threshold.")
-        with right:
-            st.markdown(f"**New · {result['new_filing']['fiscal_year']}**")
-            passage_box(n, new_html, "No corresponding passage was matched in the new filing. "
-                                     "This passage may have been removed, or its counterpart fell below the matching threshold.")
-
-st.caption("Highlighting: struck-through red = words only in the old passage; green = words only in the "
-           "new passage. The original filing text on SEC.gov is authoritative.")
+    if o and n:
+        old_html, new_html = changes.diff_html(o["text"], n["text"])
+    else:
+        old_html = html.escape(o["text"]) if o else None
+        new_html = html.escape(n["text"]) if n else None
+    theme.passage_card(r, old_fy, new_fy, old_html, new_html)

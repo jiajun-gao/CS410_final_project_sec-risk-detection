@@ -1,0 +1,23 @@
+[theme]
+base = "light"
+primaryColor = "#1A1C22"
+backgroundColor = "#F3F4F1"
+secondaryBackgroundColor = "#E8EAE5"
+textColor = "#1A1C22"
+linkColor = "#1E4FD1"
+borderColor = "#D9DCD5"
+redColor = "#C23A2B"
+greenColor = "#1E7A4C"
+orangeColor = "#B07A12"
+violetColor = "#6A4FB8"
+font = "Schibsted Grotesk:https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap, sans-serif"
+headingFont = "Schibsted Grotesk, sans-serif"
+baseRadius = "8px"
+buttonRadius = "999px"
+showWidgetBorder = true
+showSidebarBorder = true
+chartCategoricalColors = ["#1A1C22", "#1E4FD1", "#B07A12", "#1E7A4C", "#C23A2B", "#6A4FB8"]
+
+[theme.sidebar]
+backgroundColor = "#FFFFFF"
+secondaryBackgroundColor = "#F3F4F1"

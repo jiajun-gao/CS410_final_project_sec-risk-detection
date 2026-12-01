@@ -4,10 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import time
 from datetime import datetime, timezone
-
-import requests
 
 from . import config
 
@@ -62,6 +59,8 @@ def update_manifest_entry(fid: str, **fields) -> None:
 
 def fetch_all(force: bool = False, log=print) -> dict:
     """Download every in-scope filing not already on disk. Returns the manifest."""
+    from .edgar_live import download_filing
+
     config.RAW_DIR.mkdir(parents=True, exist_ok=True)
     previous = {r["filing_id"]: r for r in load_manifest().get("filings", [])}
     out = []
@@ -70,21 +69,11 @@ def fetch_all(force: bool = False, log=print) -> dict:
         path = config.ROOT / rec["raw_path"]
         if force or not path.exists():
             log(f"Downloading {rec['filing_id']} from {rec['source_url']}")
-            resp = requests.get(
-                rec["source_url"],
-                headers={"User-Agent": config.SEC_USER_AGENT},
-                timeout=60,
-            )
-            resp.raise_for_status()
-            if b"Undeclared Automated Tool" in resp.content[:5000] or len(resp.content) < 100_000:
-                raise RuntimeError(
-                    "SEC.gov did not return the filing (it asks automated tools to declare a "
-                    "contact). Set the SEC_USER_AGENT environment variable to "
-                    "'Your Name your@email' and retry, or save the page from a browser to "
-                    f"{rec['raw_path']}.")
-            path.write_bytes(resp.content)
+            data = download_filing(rec)
+            if len(data) < 100_000:
+                raise ValueError(f"The downloaded document for {rec['filing_id']} is unexpectedly short.")
+            path.write_bytes(data)
             rec["retrieved_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
-            time.sleep(0.5)  # stay well under SEC's 10 requests/second limit
         else:
             log(f"Already present: {rec['filing_id']}")
         data = path.read_bytes()

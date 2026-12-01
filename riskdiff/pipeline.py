@@ -16,6 +16,29 @@ def _paths(fid: str) -> dict:
     }
 
 
+def manual_section(text: str) -> dict:
+    blocks = extract.text_to_blocks(text)
+    chars = sum(len(b.text) for b in blocks)
+    result = {"status": "manual", "method": "manual", "warnings": [],
+              "notes": ["Risk Factors text was supplied manually; automatic extraction was bypassed."],
+              "blocks": blocks, "section_chars": chars, "doc_chars": None,
+              "n_start_candidates": 0, "start_marker": "(manual)", "end_marker": "(manual)"}
+    return result
+
+
+def prepare_section(fid: str, result: dict) -> tuple[dict, list[dict]]:
+    """Segment a section and attach the same diagnostics for file and database storage."""
+    result = result.copy()
+    blocks = result.pop("blocks")
+    paragraphs = preprocess.segment(blocks, fid)
+    result["n_paragraphs"] = len(paragraphs)
+    result["n_headings"] = sum(p_["kind"] == "heading" for p_ in paragraphs)
+    result["start_preview"] = [b.text[:300] for b in blocks[:4]]
+    result["end_preview"] = [b.text[:300] for b in blocks[-3:]]
+    result["filing_id"] = fid
+    return result, paragraphs
+
+
 def extract_and_store(fid: str) -> dict:
     """Extract Risk Factors for one filing and write text, paragraphs, and
     extraction diagnostics to data/extracted/. Manually supplied text in
@@ -23,12 +46,7 @@ def extract_and_store(fid: str) -> dict:
     p = _paths(fid)
     config.EXTRACTED_DIR.mkdir(parents=True, exist_ok=True)
     if p["manual"].exists():
-        blocks = extract.text_to_blocks(p["manual"].read_text(encoding="utf-8"))
-        chars = sum(len(b.text) for b in blocks)
-        result = {"status": "manual", "method": "manual", "warnings": [],
-                  "notes": ["Risk Factors text was supplied manually; automatic extraction was bypassed."],
-                  "blocks": blocks, "section_chars": chars, "doc_chars": None,
-                  "n_start_candidates": 0, "start_marker": "(manual)", "end_marker": "(manual)"}
+        result = manual_section(p["manual"].read_text(encoding="utf-8"))
     elif p["raw"].exists():
         result = extract.extract_risk_factors(extract.html_to_blocks(p["raw"].read_bytes()))
     else:
@@ -38,14 +56,8 @@ def extract_and_store(fid: str) -> dict:
                   "section_chars": 0, "doc_chars": None, "n_start_candidates": 0,
                   "start_marker": "", "end_marker": ""}
 
-    blocks = result.pop("blocks")
-    paragraphs = preprocess.segment(blocks, fid)
-    result["n_paragraphs"] = len(paragraphs)
-    result["n_headings"] = sum(p_["kind"] == "heading" for p_ in paragraphs)
-    result["start_preview"] = [b.text[:300] for b in blocks[:4]]
-    result["end_preview"] = [b.text[:300] for b in blocks[-3:]]
-    result["filing_id"] = fid
-
+    blocks = result["blocks"]
+    result, paragraphs = prepare_section(fid, result)
     p["text"].write_text(extract.blocks_to_text(blocks), encoding="utf-8")
     p["paragraphs"].write_text(json.dumps(paragraphs, ensure_ascii=False, indent=1), encoding="utf-8")
     p["meta"].write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

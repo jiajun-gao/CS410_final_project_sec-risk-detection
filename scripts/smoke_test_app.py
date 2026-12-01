@@ -13,12 +13,13 @@ sys.path.insert(0, str(ROOT))
 from streamlit.testing.v1 import AppTest  # noqa: E402
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="backslashreplace")
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=300).run()
     assert not at.exception, at.exception
     print("App started. Companies:", at.sidebar.selectbox[0].options)
     for method_index in (0, 1):
         at.sidebar.selectbox[3].set_value(at.sidebar.selectbox[3].options[method_index]).run()
-        at.sidebar.button[0].click().run()
+        next(b for b in at.sidebar.button if b.label == "Compare filings").click().run()
         assert not at.exception, at.exception
         errors = [e.value for e in at.error]
         assert not errors, errors

@@ -1,4 +1,4 @@
-streamlit>=1.37
+streamlit>=1.50
 beautifulsoup4>=4.12
 lxml>=5.0
 requests>=2.31
@@ -7,3 +7,10 @@ numpy>=1.24
 scikit-learn>=1.3
 sentence-transformers>=2.7
 pytest>=8.0
+SQLAlchemy>=2.0
+PyMySQL[rsa]>=1.1
+python-dotenv>=1.0
+yfinance>=0.2.54
+plotly>=5.0
+openai>=1.40
+jsonschema>=4.18

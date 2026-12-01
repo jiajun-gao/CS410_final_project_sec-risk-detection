@@ -5,6 +5,10 @@ Visitors use a public HTTPS URL. The application, database, and model still run 
 the host computer. No cloud account, domain, commit, or push is required. This is
 temporary sharing, not a permanent cloud deployment.
 
+For repeatable demonstrations, use the [isolated demo reset](demo_reset.md). It
+preloads the bundled ten companies and twenty filings and restores them with
+`scripts/reset_demo.ps1`, preserving the original database and an existing tunnel URL.
+
 ## Prepare
 
 Install dependencies following [README](../README.md), then build:

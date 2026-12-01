@@ -20,6 +20,12 @@ for installation, local preview, and verification. The legacy Streamlit frontend
 been removed. For a temporary public demonstration, see [Public demo setup](docs/public_demo.md).
 There is no permanent cloud deployment of the React application yet.
 
+For a clean demonstration, run `scripts/reset_demo.ps1` from the repository root.
+It prepares an isolated ten-company, twenty-filing database and an initial snapshot,
+archives any previous demo state, and restarts only the API. The original database,
+model configuration, and an existing public tunnel URL are preserved. See
+[Demo preparation and reset](docs/demo_reset.md) for setup and browser-state details.
+
 The included corpus has 20 filings from 10 companies: AAPL, NVDA, INTC, MSFT, AMZN,
 JPM, JNJ, XOM, WMT and CAT. You can also look up any other SEC filer by name or ticker.
 Use the React workspace to explore comparisons, ask the research agent, or watch prices

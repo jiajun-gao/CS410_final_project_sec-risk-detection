@@ -6,3 +6,8 @@ data/manual/
 .env
 outputs/
 _backup_before_redesign/
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+*.tsbuildinfo

@@ -1,4 +1,4 @@
-"""OpenAI tool-calling agent for evidence-linked disclosure research."""
+"""OpenAI Responses agent for evidence-linked disclosure research."""
 from __future__ import annotations
 
 import json
@@ -14,10 +14,11 @@ from .research import Research
 
 
 def _tool(name, description, properties, required):
-    return {"type": "function", "function": {
+    # Keep optional arguments optional; dispatch validates every call locally.
+    return {"type": "function", "strict": False,
         "name": name, "description": description,
         "parameters": {"type": "object", "properties": properties,
-                       "required": required, "additionalProperties": False}}}
+                       "required": required, "additionalProperties": False}}
 
 
 TICKER = {"type": "string", "minLength": 1, "maxLength": 20}
@@ -35,10 +36,10 @@ TOOLS = [
           {"ticker": TICKER, "label": {"enum": [None, *changes.LABELS]},
            "keyword": {"type": ["string", "null"], "maxLength": 200},
            "limit": {"type": "integer", "minimum": 1, "maximum": 30}}, ["ticker"]),
-    _tool("get_stock_price", "Get a separate dated market quote, daily metrics and price history.",
-          {"ticker": TICKER, "period": {"enum": ["1mo", "3mo", "6mo", "1y", "2y"]}}, ["ticker"]),
+    _tool("get_stock_price", "Get a separate dated quote, daily metrics and daily or intraday price history.",
+          {"ticker": TICKER, "period": {"enum": ["1d", "1w", "1mo", "3mo", "6mo", "1y", "2y"]}}, ["ticker"]),
 ]
-SCHEMAS = {t["function"]["name"]: t["function"]["parameters"] for t in TOOLS}
+SCHEMAS = {t["name"]: t["parameters"] for t in TOOLS}
 
 INSTRUCTIONS = """You assist with academic SEC disclosure analysis. Use the supplied tools for company,
 filing, passage and market facts. For a latest changes request, resolve the company, fetch its two latest
@@ -89,16 +90,21 @@ def _model_payload(name, result):
     return result
 
 
-def run_agent(query, repo, history=None, *, client=None, model=None):
+def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_effort=None):
     query = query.strip()
     if not query or len(query) > 8000:
         raise ValueError("Enter a research question of up to 8,000 characters.")
-    model = model or os.getenv("LLM_MODEL")
+    model = model or os.getenv("LLM_MODEL", "gpt-6-luna")
     if not model or (client is None and not os.getenv("LLM_API_KEY")):
         raise ValueError("Set LLM_API_KEY and LLM_MODEL in .env to enable the OpenAI agent.")
+    effort = reasoning_effort if reasoning_effort is not None else os.getenv("LLM_REASONING_EFFORT", "medium")
+    if effort not in {"none", "minimal", "low", "medium", "high", "xhigh", "max", "omit"}:
+        raise ValueError("Set LLM_REASONING_EFFORT to a supported effort (for example, medium or low), "
+                         "or omit for models without reasoning support.")
+    reasoning_options = {} if effort == "omit" else {"reasoning": {"effort": effort}}
     if client is None:
         client = OpenAI(api_key=os.environ["LLM_API_KEY"], timeout=60, max_retries=1)
-    messages = [{"role": "system", "content": INSTRUCTIONS}]
+    messages = []
     for entry in (history or [])[-8:]:
         if entry["role"] in ("user", "assistant"):
             messages.append({"role": entry["role"], "content": entry["content"][:8000]})
@@ -108,21 +114,31 @@ def run_agent(query, repo, history=None, *, client=None, model=None):
     response = "The agent reached its tool-call limit. The completed tool results are shown below."
     for turn in range(9):
         try:
-            answer = client.chat.completions.create(model=model, messages=messages, tools=TOOLS,
-                                                    tool_choice="required" if turn == 0 else "auto",
-                                                    parallel_tool_calls=False).choices[0].message
+            answer = client.responses.create(
+                model=model, instructions=INSTRUCTIONS, input=list(messages), tools=TOOLS,
+                tool_choice="required" if turn == 0 else "auto", parallel_tool_calls=False,
+                store=False, include=["reasoning.encrypted_content"], **reasoning_options,
+            )
         except OpenAIError as exc:
             response = f"OpenAI could not complete the request ({type(exc).__name__}). Check the model, credentials and service availability."
             break
-        if not answer.tool_calls:
-            response = answer.content or "The model returned no summary."
+        if answer.status != "completed":
+            response = "OpenAI did not complete the response. Try a shorter question or a lower reasoning effort."
             break
-        messages.append(answer.model_dump(exclude_none=True, include={"role", "content", "tool_calls"}))
-        for call in answer.tool_calls:
-            name = call.function.name
+        # Replay all output items, including encrypted reasoning, before tool results.
+        # This preserves reasoning across calls without storing responses at OpenAI.
+        messages.extend(answer.output)
+        calls = [item for item in answer.output if item.type == "function_call"]
+        if not calls:
+            refusals = [part.refusal for item in answer.output if item.type == "message"
+                        for part in item.content if part.type == "refusal"]
+            response = answer.output_text or "\n".join(refusals) or "The model returned no summary."
+            break
+        for call in calls:
+            name = call.name
             entry = {"tool": name}
             try:
-                args = json.loads(call.function.arguments)
+                args = json.loads(call.arguments)
                 result = _model_payload(name, dispatch(name, args, research))
                 entry["arguments"] = args
                 entry["source"] = result.get("cache") or result.get("source") or result.get("metadata_source")
@@ -148,7 +164,8 @@ def run_agent(query, repo, history=None, *, client=None, model=None):
                 result = {"error": "The research tool could not complete this operation."}
                 entry.update(result)
             trace.append(entry)
-            messages.append({"role": "tool", "tool_call_id": call.id, "content": json.dumps(result, default=str, separators=(",", ":"))})
+            messages.append({"type": "function_call_output", "call_id": call.call_id,
+                             "output": json.dumps(result, default=str, separators=(",", ":"))})
     try:
         repo.log_agent(query, trace, response)
     except SQLAlchemyError:

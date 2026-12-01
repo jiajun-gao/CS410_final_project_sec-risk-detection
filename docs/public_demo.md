@@ -1,0 +1,77 @@
+# Temporary public demo
+
+The built React website and FastAPI are shared through a Cloudflare Quick Tunnel.
+Visitors use a public HTTPS URL. The application, database, and model still run on
+the host computer. No cloud account, domain, commit, or push is required. This is
+temporary sharing, not a permanent cloud deployment.
+
+## Prepare
+
+Install dependencies following [README](../README.md), then build:
+
+```powershell
+cd frontend
+npm ci
+npm run build
+cd ..
+```
+
+Install `cloudflared` from the [official downloads](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/).
+On Windows, put `cloudflared.exe` in the ignored `outputs/tools` directory, or on
+PATH. This workspace's setup downloaded the official Windows binary and verified
+its release SHA-256 digest.
+
+Credentials remain in private `.env`; the browser does not receive them. Visitors
+share the repository and can use research and source-management operations. This
+public demo has no login or per-user database isolation.
+
+## Start on Windows
+
+From the repository root, start FastAPI and keep it running:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn riskdiff.api:app --host 127.0.0.1 --port 8000
+```
+
+Reuse an existing server if it serves the current build at `http://127.0.0.1:8000/`.
+In another terminal from the repository root:
+
+```powershell
+.\scripts\share_demo.ps1
+```
+
+The helper starts a hidden tunnel, prints the URL, and saves its PID and URL in
+`outputs/public-demo.json`. Logs are in `outputs/public-demo.stderr.log`. Repeating
+the command reuses the managed tunnel. Port 8000 serves both the built frontend and
+API; Vite on port 5173 is unnecessary for this demo.
+
+Open the URL and test a comparison, research question, chart ranges, and source
+inspection. Keep the computer awake and connected. Browser histories/watchlists
+are separate for each origin, so a new tunnel hostname has separate local history.
+
+## Stop sharing
+
+```powershell
+.\scripts\share_demo.ps1 -Stop
+```
+
+This stops only the managed tunnel. Local services and data remain. Stop FastAPI
+with Ctrl+C in its terminal when it is no longer needed. A restarted Quick Tunnel
+gets a different URL; generate the final link near the demo and share that address.
+
+On macOS/Linux, install `cloudflared`, start the API, then run:
+
+```sh
+cloudflared tunnel --no-autoupdate --protocol http2 --url http://127.0.0.1:8000
+```
+
+Stop the foreground tunnel with Ctrl+C. Quick Tunnels have no uptime guarantee and
+do not support SSE; the assistant currently returns a completed response instead
+of an SSE stream. See [Cloudflare documentation](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/).
+
+## GitHub and permanent hosting
+
+GitHub Pages can host React's built files but cannot run this Python backend.
+GitHub Actions can deploy to another host; it is not the running web service.
+This demo does not change GitHub or stop an independently hosted legacy app. A
+future cloud deployment needs a Python/container runtime and persistent storage.

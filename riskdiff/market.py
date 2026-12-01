@@ -1,4 +1,4 @@
-"""Recent Yahoo Finance quotes and daily OHLCV for disclosure timeline context."""
+"""Recent Yahoo Finance quotes and daily/intraday disclosure timeline context."""
 from __future__ import annotations
 
 import math
@@ -13,6 +13,8 @@ import pandas as pd
 
 CACHE_SECONDS = 120
 PERIOD_MONTHS = {"1m": 1, "3m": 3, "6m": 6, "1y": 12, "2y": 24}
+INTRADAY_PERIODS = {"1d": ("1d", "5m"), "1w": ("5d", "30m")}
+HISTORY_PERIODS = tuple(INTRADAY_PERIODS) + tuple(PERIOD_MONTHS)
 SNAPSHOT_FIELDS = (
     "ticker", "price", "change_abs", "change_pct", "volume", "market_cap", "currency", "as_of_utc",
 )
@@ -162,12 +164,57 @@ def _fallback(ticker, previous, repo):
     raise MarketError(f"No market data available for {ticker}. Check the ticker or try again later.")
 
 
+def _intraday_history(ticker, period, refresh=False):
+    """Cache each intraday resolution separately; never substitute daily bars."""
+    import yfinance as yf
+
+    key = f"{ticker}:{period}"
+    with _fetch_locks[hash(ticker) % len(_fetch_locks)]:
+        with _cache_lock:
+            cached = _cache.get(key)
+        previous = cached.quote if cached else None
+        if cached and not refresh and monotonic() - cached.attempted_at < CACHE_SECONDS:
+            payload, failed, source = previous, cached.failed, "memory"
+        else:
+            try:
+                provider_period, interval = INTRADAY_PERIODS[period]
+                frame = yf.Ticker(ticker).history(period=provider_period, interval=interval,
+                    actions=False, auto_adjust=False, prepost=False, timeout=12)
+                bars = []
+                for bar in frame.sort_index().itertuples():
+                    if _number(bar.Close) is None:
+                        continue
+                    stamp = pd.Timestamp(bar.Index)
+                    if stamp.tzinfo is None:
+                        raise MarketError("Intraday bars are missing their exchange timezone.")
+                    bars.append({"date": stamp.tz_convert("UTC").isoformat(),
+                        "session_date": stamp.date().isoformat(),
+                        "open": _number(bar.Open), "high": _number(bar.High), "low": _number(bar.Low),
+                        "close": _number(bar.Close), "volume": _integer(bar.Volume)})
+                if not bars:
+                    raise MarketError("No intraday bars returned.")
+                payload, failed, source = {"history": bars}, False, "live"
+                _remember(key, payload)
+            except Exception:
+                payload, failed, source = previous, True, "memory" if previous else "unavailable"
+                _remember(key, previous, failed=True)
+        warnings = []
+        if failed:
+            warnings.append(f"{period.upper()} intraday history is unavailable. " + (
+                "Showing cached bars with their original timestamps." if payload else
+                "The quote is available, but no intraday chart can be shown."))
+        bars = [bar.copy() for bar in payload["history"]] if payload else []
+        return {"history": bars, "history_interval": INTRADAY_PERIODS[period][1],
+                "history_cache": source if payload else "unavailable",
+                "history_as_of_utc": bars[-1]["date"] if bars else None}, warnings
+
+
 def get_stock_price(ticker, period="1y", repo=None, refresh=False):
-    """Return a JSON-ready quote and the requested daily history; persist fresh snapshots."""
+    """Return a dated quote and requested history; daily metrics stay daily at every zoom."""
     ticker = normalize_ticker(ticker)
     period = period.lower().replace("mo", "m") if isinstance(period, str) else ""
-    if period not in PERIOD_MONTHS:
-        raise ValueError("Choose a history period of 1M, 3M, 6M, 1Y, or 2Y.")
+    if period not in HISTORY_PERIODS:
+        raise ValueError("Choose a history period of 1D, 1W, 1M, 3M, 6M, 1Y, or 2Y.")
     with _fetch_locks[hash(ticker) % len(_fetch_locks)]:
         with _cache_lock:
             cached = _cache.get(ticker)
@@ -192,8 +239,13 @@ def get_stock_price(ticker, period="1y", repo=None, refresh=False):
                     except Exception:
                         data = {**data, "warnings": [*data["warnings"], "Could not save the market snapshot to the database."]}
 
+    if period in INTRADAY_PERIODS:
+        history, warnings = _intraday_history(ticker, period, refresh)
+        return {**data, **history, "period": period, "cache": cache,
+                "warnings": [*data["warnings"], *warnings]}
     bars = data["history"]
     if bars:
         start = (pd.Timestamp(bars[-1]["date"]) - pd.DateOffset(months=PERIOD_MONTHS[period])).date().isoformat()
         bars = [bar.copy() for bar in bars if bar["date"] >= start]
-    return {**data, "period": period, "cache": cache, "history": bars, "warnings": list(data["warnings"])}
+    return {**data, "period": period, "cache": cache, "history": bars,
+            "history_interval": "1d", "warnings": list(data["warnings"])}

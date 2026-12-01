@@ -1,4 +1,4 @@
-"""Backend commands; no changes to the existing Streamlit interface are required."""
+"""Command-line entry points for disclosure comparisons and evaluation."""
 import argparse
 import json
 from pathlib import Path

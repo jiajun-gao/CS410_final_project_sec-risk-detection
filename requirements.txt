@@ -1,6 +1,8 @@
 # CPU-only PyTorch for sentence-transformers (avoids multi-GB GPU libraries).
 --extra-index-url https://download.pytorch.org/whl/cpu
-streamlit>=1.50
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1
 beautifulsoup4>=4.12
 lxml>=5.0
 requests>=2.31
@@ -13,6 +15,5 @@ SQLAlchemy>=2.0
 PyMySQL[rsa]>=1.1
 python-dotenv>=1.0
 yfinance>=0.2.54
-plotly>=5.0
-openai>=1.40
+openai>=3.61
 jsonschema>=4.18

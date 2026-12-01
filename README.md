@@ -5,11 +5,16 @@ filings from the same company. The tool aligns paragraphs, highlights wording ch
 as a redline, flags potential additions, deletions and revisions, tags risk categories,
 and links every flagged passage back to the filing on SEC.gov.
 
-**Live app:** [riskdiff.streamlit.app](https://riskdiff.streamlit.app)
+**React workspace:** Disclosure comparison, the research assistant, the market
+monitor, and Data & sources are available in React + TypeScript. The interface connects
+to the existing Python services through FastAPI. See [React workspace setup and scope](docs/react_workspace.md)
+for installation, local preview, and verification. The legacy Streamlit frontend has
+been removed. For a temporary public demonstration, see [Public demo setup](docs/public_demo.md).
+There is no permanent cloud deployment of the React application yet.
 
 The included corpus has 20 filings from 10 companies: AAPL, NVDA, INTC, MSFT, AMZN,
 JPM, JNJ, XOM, WMT and CAT. You can also look up any other SEC filer by name or ticker.
-Use the Streamlit app to explore comparisons, ask the research agent, or watch prices
+Use the React workspace to explore comparisons, ask the research agent, or watch prices
 alongside filing dates; use the command line for batch exports and the
 annotation/evaluation workflow.
 
@@ -27,6 +32,7 @@ Yingcheng Deng (data collection, preprocessing, backend and evaluation workflow)
 | Requirement | Details |
 | --- | --- |
 | Python | 3.11 or newer (tested with 3.11–3.13) |
+| Frontend build | Node.js 20.19+ or 22.12+ and npm |
 | Compute | CPU only; no GPU required |
 | Network | To install dependencies and download MiniLM on first use |
 | SEC access | A real contact email in `SEC_USER_AGENT`, only for live EDGAR lookups and downloads |
@@ -43,7 +49,7 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
 $env:PYTHONIOENCODING = "utf-8"
-python -m streamlit run app.py
+python -m uvicorn riskdiff.api:app --host 127.0.0.1 --port 8000
 ```
 
 On macOS/Linux use `python3 -m venv .venv`, `source .venv/bin/activate` and
@@ -51,9 +57,19 @@ On macOS/Linux use `python3 -m venv .venv`, `source .venv/bin/activate` and
 embedding model does not download GPU libraries. `requirements-lock.txt` pins the
 versions tested on Windows / Python 3.12 for the backend.
 
-Open the local URL Streamlit prints (normally `http://localhost:8501`), select
-**10-K Risk Diff Explorer**, choose **TF-IDF cosine (baseline)** and press
-**Compare filings**. This works without credentials or a database server.
+In a second terminal from the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm run dev
+```
+
+Open **http://127.0.0.1:5173/**. Select **Disclosure comparison**, choose a company
+and a filing pair, and use **Compare filings**. The offline TF-IDF and literal
+methods work without credentials or a database server. For a single server serving
+the built website, run `npm run build` in `frontend`, then start FastAPI and open
+**http://127.0.0.1:8000/** instead.
 
 ### Database and credentials
 
@@ -69,39 +85,57 @@ Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATAB
 
 Set `SEC_USER_AGENT` to your name and contact email. Set `LLM_API_KEY` and `LLM_MODEL` for the agent. Keep `.env` local. The agent sends your question, recent chat context and retrieved evidence to OpenAI. Completed queries, tool traces and replies are logged in the configured database. OpenAI API usage is billed by the provider.
 
-After editing `.env`, start or restart the app from the repository root with `python -m streamlit run app.py`. Open **Database & Cache Status** to confirm which backend is connected.
+The agent uses the OpenAI Responses API. The default configuration is:
+
+```dotenv
+LLM_MODEL=gpt-6-luna
+LLM_REASONING_EFFORT=medium
+```
+
+To switch to Astra, set `LLM_MODEL=gpt-6-astra` (or an Astra model ID available to
+your API account), keep `medium` or choose `low`, and restart the app. Use raw API
+model IDs without an `openai:` prefix. Astra does not support `none`. For models
+without reasoning support, such as `gpt-4o-mini`, set `LLM_REASONING_EFFORT=omit`.
+Higher effort can increase latency and cost. Update dependencies with
+`python -m pip install -r requirements.txt` if upgrading an existing installation.
+
+All five tools use Responses function calls. Optional arguments retain their
+backend defaults, and every call is validated locally before execution. During a
+question, the agent returns each result by its `call_id` and preserves all model
+output items, including encrypted reasoning, for the next step. Requests set
+`store=False`; encrypted reasoning is not included in the local database log.
+See the [OpenAI function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
+and [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
+
+After editing `.env`, restart FastAPI with the command above. Open **Data & sources** to confirm which backend is connected.
 
 ### Using the four views
 
-- **10-K Risk Diff Explorer.** Compare the ten bundled issuers immediately or open **Find a company on EDGAR** to look up a ticker or name and store the latest two original 10-Ks. Review extraction previews and warnings, choose alignment settings, then compare or export. For newly discovered issuers the FY label uses the year of the period-end date. The SEC period end and filing date are displayed separately.
-- **Live AI SEC Agent.** Select **Microsoft filings and quote** to request a comparison of Microsoft’s latest two 10-Ks and a dated quote. Expand **Tool execution trace** to see where the filing metadata, passages, comparison and quote came from. Under **Cited passages**, review the preliminary label, paragraph ID, filing date and SEC source for each side of a revision. The five declared tools cover company resolution, filing retrieval, comparison, stored keyword search, and market data. The model has no SQL execution tool.
-- **Stock Price Monitor.** Start with the database companies, add a ticker, and select 1M through 2Y of daily history. The monitor supports manual refresh and a timed refresh while the view is open. Quotes carry a source timestamp and available currency. Filing-date markers provide timeline context only.
-- **Database & Cache Status.** Inspect counts, individual filings, extraction methods and warnings. Refresh downloads the selected SEC document and re-extracts Item 1A. Changed paragraphs invalidate comparisons that used them.
+- **Disclosure comparison.** Compare bundled issuers or use **Add from EDGAR** to find a ticker/name and store its latest two original 10-Ks. Inspect extraction previews and warnings, choose alignment settings, filter changes, and export CSV/JSON. Fiscal period ends and filing dates remain separate.
+- **Research assistant.** Use a prompt card or type a question. Conversations are saved in this browser. Answers include warnings, dated quotes, cited passages, and tool operations from the existing Responses API agent. The five tools cover company resolution, filing retrieval, comparison, stored keyword search, and market data. The model has no SQL execution tool.
+- **Market monitor.** Start with stored companies or add a ticker. Select 1D for five-minute bars, 1W for 30-minute bars over five sessions, or 1M through 2Y for daily history. Intraday timestamps are UTC. Daily quote metrics remain daily regardless of chart range. Manual/automatic refresh and date-only filing markers are available.
+- **Data & sources.** Inspect counts, filter filings, read source paragraphs, verify extraction, or refresh a document from EDGAR. Refresh confirms replacement of stored text; changed paragraphs invalidate dependent comparisons.
 
 The SEC ticker directory is cached for 24 hours and submissions for 15 minutes. The app checks accession numbers before downloading documents and reuses comparisons with matching source paragraphs and settings. When EDGAR is unavailable, stored filings are identified as such. Market data uses a two-minute cache and retains the original timestamp on fallback. The first embedding comparison downloads MiniLM (about 90 MB). TF-IDF needs no model download.
 
 ```powershell
 python -m pytest -q
-python scripts/smoke_test_app.py
 python scripts/fetch_filings.py              # reconstitute the bundled documents/extractions
 python scripts/build_annotation_sample.py    # regenerate the 20 candidates
 ```
 
 ## Deployment
 
-The public app runs on [Streamlit Community Cloud](https://streamlit.io/cloud) from this
-repository's `main` branch, with `app.py` as the entry point and Python 3.12. Each push to
-`main` redeploys it. Credentials go in the app's **Secrets** settings, not in the
-repository; top-level secrets are exposed as environment variables:
+For the course demo, the built React site and FastAPI can be shared through a
+temporary Cloudflare Quick Tunnel. Visitors receive an HTTPS URL while the application
+and SQLite database stay on the host computer. No cloud account or Git push is needed.
+The host computer, API server, and tunnel must remain running. Stop the tunnel after
+the demo; its URL changes on the next launch. See [Public demo setup](docs/public_demo.md)
+for commands and shutdown instructions. This is public demo access, not permanent hosting.
 
-```toml
-RISKDIFF_DATABASE_URL = "sqlite:///data/cache/riskdiff.sqlite3"
-SEC_USER_AGENT = "riskdiff CS410 your.email@example.edu"
-LLM_API_KEY = "sk-..."      # optional: enables the research agent
-LLM_MODEL = "gpt-4o-mini"
-```
-
-The hosted SQLite database is temporary: it is reset whenever the app restarts.
+Streamlit Community Cloud does not deploy this replacement application. The old remote
+app is not changed by local file removal; its owner can shut it down independently.
+Permanent cloud hosting remains a separate deployment task.
 
 ## Command-line comparisons
 
@@ -279,7 +313,6 @@ Every result shows the reason it was flagged.
 ```text
 python -m pytest -q
 python scripts/validate_corpus.py --report outputs/validation_results.json
-python scripts/smoke_test_app.py
 ```
 
 The corpus validator runs ten pairs with all three methods and writes comparison
@@ -321,9 +354,9 @@ categories, numeric cues and summaries remain heuristic and require source revie
 ## Project layout
 
 ```
-app.py                      Streamlit interface
-.streamlit/config.toml      theme colours and fonts
+frontend/                   React + TypeScript pages, design tokens, Vite build, browser tests
 riskdiff/
+  api.py                    FastAPI adapter and built frontend hosting
   __main__.py               command line (list, compare, annotation and evaluation)
   config.py                 scope (companies, filings), paths, all heuristic defaults
   ingest.py, edgar_live.py  bundled downloads, live SEC discovery and metadata cache
@@ -336,12 +369,11 @@ riskdiff/
   export.py                 CSV/JSON export, annotation template, candidate sampling
   evaluation.py             annotation reconciliation, tuning and test metrics
   db.py, research.py        SQL repository and shared research operations
-  agent.py, live_ui.py      OpenAI tools, citations and database inspection
-  market.py, market_ui.py   quotes, snapshots, watchlist and filing timeline
-  theme.py                  stylesheet, change map and passage-card rendering
+  agent.py                  OpenAI Responses tools, citations, traces and research logs
+  market.py                 daily/intraday quotes, caching and stored snapshots
   io_utils.py               hashing and atomic JSON writes
-scripts/                    fetch_filings, expand_corpus, validate_corpus, build_annotation_sample, smoke_test_app
-tests/                      pipeline, backend, EDGAR, SQL, agent, market and Streamlit tests
+scripts/                    corpus preparation, validation, annotation and demo sharing
+tests/                      pipeline, backend, EDGAR, SQL, agent, market and HTTP API tests
 sql/schema.sql              standalone MySQL 8 schema
 config/                     evaluation defaults
 data/raw/                   original filing HTML        data/extracted/  extracted text, paragraphs, diagnostics
@@ -354,7 +386,8 @@ docs/                       implementation notes, evaluation plan, team handoff,
 
 - [Implementation reference](docs/implementation.md): processing stages and defaults.
 - [Evaluation methodology](docs/evaluation_plan.md) and [annotation guidelines](annotation/annotation_guidelines.md).
-- [Team handoff / development progress (中文)](docs/team_handoff.md).
+- [Team handoff / development progress](docs/team_handoff.md).
+- [React workspace](docs/react_workspace.md) and [public demo setup](docs/public_demo.md).
 
 Virtual environments, `.env`, embedding caches, the local database and generated
 `outputs/` stay local and are not committed.

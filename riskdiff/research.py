@@ -1,4 +1,4 @@
-"""Disclosure research operations shared by Streamlit and the agent's tools."""
+"""Disclosure research operations shared by the HTTP API and the agent's tools."""
 from __future__ import annotations
 
 import hashlib

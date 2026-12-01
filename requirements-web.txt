@@ -1,0 +1,2 @@
+# Compatibility alias. The React / FastAPI workspace is now the main application.
+-r requirements.txt

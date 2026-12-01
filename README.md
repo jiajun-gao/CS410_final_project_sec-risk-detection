@@ -5,7 +5,7 @@ filings from the same company. The tool aligns paragraphs, highlights wording ch
 as a redline, flags potential additions, deletions and revisions, tags risk categories,
 and links every flagged passage back to the filing on SEC.gov.
 
-**Live app:** LIVE_URL_PLACEHOLDER
+**Live app:** [riskdiff.streamlit.app](https://riskdiff.streamlit.app)
 
 The included corpus has 20 filings from 10 companies: AAPL, NVDA, INTC, MSFT, AMZN,
 JPM, JNJ, XOM, WMT and CAT. You can also look up any other SEC filer by name or ticker.

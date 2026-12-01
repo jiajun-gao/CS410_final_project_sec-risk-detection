@@ -5,6 +5,14 @@ filings from the same company. The tool aligns paragraphs, highlights wording ch
 as a redline, flags potential additions, deletions and revisions, tags risk categories,
 and links every flagged passage back to the filing on SEC.gov.
 
+**Try the team demo:** [Open Riskdiff](https://pediatric-adaptation-studies-carolina.trycloudflare.com)
+
+> Temporary public demo, verified December 1, 2026. Open the link in your browser;
+> no installation or personal API key is needed. Use the left navigation to try
+> disclosure comparison, the research assistant, market monitoring, and Data & sources.
+> The host computer and tunnel must remain running. Restarting the tunnel changes
+> the URL; if this link is unavailable, ask the demo host for the current address.
+
 **React workspace:** Disclosure comparison, the research assistant, the market
 monitor, and Data & sources are available in React + TypeScript. The interface connects
 to the existing Python services through FastAPI. See [React workspace setup and scope](docs/react_workspace.md)

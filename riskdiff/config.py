@@ -1,16 +1,18 @@
 """Project configuration: company/filing scope, paths, and heuristic defaults.
 
 All thresholds here are PRELIMINARY and have NOT been validated against
-human annotations. They exist so the halfway prototype is transparent and
+human annotations. They exist so the implementation is transparent and
 tunable, not because they are known to be correct.
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from dotenv import load_dotenv
 
 ROOT = Path(__file__).resolve().parent.parent
+# Local credentials (SEC contact, database, LLM) are read from a private .env file.
 load_dotenv(ROOT / ".env")
 DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"              # original filing HTML, as downloaded
@@ -20,10 +22,17 @@ CACHE_DIR = DATA_DIR / "cache"          # embedding cache
 MANIFEST_PATH = DATA_DIR / "manifest.json"
 ANNOTATION_DIR = ROOT / "annotation"
 
+# Downloads require SEC_USER_AGENT to include a real contact email.
+# The generic default is adequate only for offline use of bundled filings.
+SEC_USER_AGENT = os.environ.get(
+    "SEC_USER_AGENT", "sec-risk-prototype/0.1 (academic course project)"
+)
+
 EMBEDDING_MODEL = "sentence-transformers/all-MiniLM-L6-v2"
+EMBEDDING_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
 
 # --- Scope -----------------------------------------------------------------
-# Three technology companies, two consecutive annual 10-K filings each.
+# Ten companies; the original three have pinned annual 10-K pairs below.
 # Accession numbers were read from the EDGAR submissions API on 2026-11-15;
 # these are the two most recent 10-Ks available for each company on that date.
 # Fiscal period end and filing date are recorded separately because the three
@@ -32,6 +41,13 @@ COMPANIES = {
     "AAPL": {"name": "Apple Inc.", "cik": "0000320193"},
     "NVDA": {"name": "NVIDIA Corporation", "cik": "0001045810"},
     "INTC": {"name": "Intel Corporation", "cik": "0000050863"},
+    "MSFT": {"name": "Microsoft Corporation", "cik": "0000789019"},
+    "AMZN": {"name": "Amazon.com Inc.", "cik": "0001018724"},
+    "JPM": {"name": "JPMorgan Chase & Co.", "cik": "0000019617"},
+    "JNJ": {"name": "Johnson & Johnson", "cik": "0000200406"},
+    "XOM": {"name": "Exxon Mobil Corporation", "cik": "0000034088"},
+    "WMT": {"name": "Walmart Inc.", "cik": "0000104169"},
+    "CAT": {"name": "Caterpillar Inc.", "cik": "0000018230"},
 }
 
 FILINGS = [
@@ -49,7 +65,7 @@ MIN_SECTION_CHARS = 15_000   # a large-cap Risk Factors section shorter than thi
 MAX_SECTION_FRACTION = 0.6   # section covering more than this share of the filing is suspicious
 
 # --- Alignment defaults (preliminary, unvalidated) ---------------------------
-DEFAULT_THRESHOLDS = {"embeddings": 0.60, "tfidf": 0.30}
+DEFAULT_THRESHOLDS = {"embeddings": 0.60, "tfidf": 0.30, "literal": 1.0}
 AMBIGUITY_MARGIN = 0.05      # runner-up candidate within this similarity => ambiguous
 UNCERTAIN_BAND = 0.10        # match within this distance above the threshold => uncertain
 

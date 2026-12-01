@@ -162,13 +162,17 @@ def show_extraction(side: str, rec: dict) -> dict:
         manual = st.text_area("Risk Factors text (blank line between paragraphs)", key=f"manual_{fid}", height=140)
         c1, c2 = st.columns(2)
         if c1.button("Use this text", key=f"use_{fid}", disabled=not manual.strip()):
-            if fid in bundled:
-                pipeline.save_manual_text(fid, manual)
-            if stored:
-                override, passages = pipeline.prepare_section(fid, pipeline.manual_section(manual))
-                repo.save_filing(company_from(rec), rec, override, passages)
-            st.session_state.pop("result", None)
-            st.rerun()
+            try:
+                if fid in bundled:
+                    pipeline.save_manual_text(fid, manual)
+                if stored:
+                    override, passages = pipeline.prepare_section(fid, pipeline.manual_section(manual))
+                    repo.save_filing(company_from(rec), rec, override, passages)
+            except ValueError as exc:
+                st.error(str(exc))
+            else:
+                st.session_state.pop("result", None)
+                st.rerun()
         if status == "manual" and c2.button("Discard manual text and re-extract", key=f"clear_{fid}"):
             if fid in bundled:
                 pipeline.clear_manual_text(fid)
@@ -192,6 +196,9 @@ except edgar_live.EdgarError as exc:
     st.stop()
 except SQLAlchemyError:
     st.error("Could not read or update the stored extraction. Check the database connection.")
+    st.stop()
+except ValueError as exc:
+    st.error(f"{exc} Run `python scripts/fetch_filings.py` to re-extract from the original filing.")
     st.stop()
 
 # --- comparison -----------------------------------------------------------------

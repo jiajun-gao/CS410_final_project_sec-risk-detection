@@ -191,6 +191,8 @@ button:focus-visible, [role="radio"]:focus-visible, input:focus-visible {
 .rd-chip { display: inline-flex; align-items: center; gap: .45rem; font-size: .86rem; font-weight: 600;
   padding: .22rem .7rem .22rem .6rem; border-radius: 999px; background: var(--rd-paper); color: var(--rd-ink); }
 .rd-chip::before { content: ""; width: .55rem; height: .55rem; border-radius: 50%; background: var(--c, var(--rd-same)); }
+.rd-tag { font-size: .8rem; color: var(--rd-muted); border: 1px solid var(--rd-rule); border-radius: 999px;
+  padding: .12rem .6rem; margin-left: -.5rem; }
 .rd-stats { display: flex; flex-wrap: wrap; gap: .4rem 1.3rem; margin-left: auto; font-size: .86rem; color: var(--rd-muted); }
 .rd-stats b { color: var(--rd-ink); font-weight: 600; margin-left: .3rem; }
 .rd-meter { display: inline-block; width: 3.2rem; height: 5px; border-radius: 3px; background: var(--rd-rule-soft);
@@ -388,6 +390,8 @@ def passage_card(r: dict, old_fy: str, new_fy: str, old_html: str | None, new_ht
         stats.append("<span>Unmatched</span>")
     if r["change_ratio"] is not None:
         stats.append(f'<span>Tokens changed<b>{r["change_ratio"]:.0%}</b></span>')
+    tags = "".join(f'<span class="rd-tag">{esc(c.replace("_", " "))}</span>'
+                   for c in r.get("risk_categories", []) if c != "other")
     old_pane = _pane(old_fy, r["old"], old_html,
                      "Nothing in the earlier filing was matched to this passage. It may be new, "
                      "or its counterpart fell below the matching threshold.")
@@ -397,7 +401,7 @@ def passage_card(r: dict, old_fy: str, new_fy: str, old_html: str | None, new_ht
     st.markdown(
         f'<article class="rd-card"><div class="rd-card-head"><span class="rd-rank">{r["rank"]}</span>'
         f'<span class="rd-chip" style="--c:{colour}">{esc(r["label"])}</span>'
-        f'<div class="rd-stats">{"".join(stats)}</div></div>'
+        f'{tags}<div class="rd-stats">{"".join(stats)}</div></div>'
         f'<div class="rd-why">{esc(r["reason"])}</div>'
         f'<div class="rd-panes">{old_pane}{new_pane}</div></article>', unsafe_allow_html=True)
 

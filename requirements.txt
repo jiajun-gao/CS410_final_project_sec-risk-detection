@@ -1,3 +1,5 @@
+# CPU-only PyTorch for sentence-transformers (avoids multi-GB GPU libraries).
+--extra-index-url https://download.pytorch.org/whl/cpu
 streamlit>=1.50
 beautifulsoup4>=4.12
 lxml>=5.0

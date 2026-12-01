@@ -1,0 +1,1686 @@
+{
+  "version": 1,
+  "seed": 410,
+  "count": 200,
+  "source_fields": [
+    "example_id",
+    "company",
+    "filing_pair",
+    "split",
+    "old_filing_id",
+    "new_filing_id",
+    "old_paragraph_id",
+    "new_paragraph_id",
+    "old_text",
+    "new_text"
+  ],
+  "scope": "Complete pipeline predictions projected onto a stratified candidate union; recall is sample-relative, not exhaustive.",
+  "sampling_settings": {
+    "embeddings_threshold": 0.6,
+    "tfidf_threshold": 0.3,
+    "minor_max": 0.15,
+    "uncertain_band": 0.1,
+    "escalate_cues": true
+  },
+  "runtime": {
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "embedding_algorithm": "token_chunks_weighted_v2",
+    "packages": {
+      "sentence-transformers": "6.3.0",
+      "transformers": "5.24.1",
+      "torch": "2.15.0",
+      "scikit-learn": "1.9.1",
+      "numpy": "2.5.5"
+    },
+    "embedding_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+  },
+  "tune_companies": [
+    "AMZN",
+    "INTC",
+    "WMT"
+  ],
+  "test_companies": [
+    "AAPL",
+    "CAT",
+    "JNJ",
+    "JPM",
+    "MSFT",
+    "NVDA",
+    "XOM"
+  ],
+  "filing_fingerprints": {
+    "AAPL_FY2025": "5e07d10c3bd469c6b4a1e1d7809265c19bf0670cf0a1623825601693ecec3ce4",
+    "AAPL_FY2026": "5070f69af755755f3573d3a616d920f7519a62a16910e9b16cb77ca2e34549a0",
+    "AMZN_FY2024": "a50768ce28ec4f823e27eec3892c054f74c68e68a78211ea8e9de954edb9728c",
+    "AMZN_FY2025": "08e3fb775cbbc916205c83a0838225942939c24822dce056eb3b6c5e67bd0580",
+    "CAT_FY2024": "17bde1e3c41690b42564dd229eecc96c8e097f362e2006165ae5cbcd82282ad5",
+    "CAT_FY2025": "2c803f4c11552dd7fd75fa1aeb4ff7221ecea72f8a0629b45002291c2c069861",
+    "INTC_FY2024": "497ceaaa42a33875e0181163debd3811e07780dd75546c514b0902db16ad3a1a",
+    "INTC_FY2025": "204e4a256860a771b3efb018e17f21541f6eff0408c8864ea14f7bc95ff4922c",
+    "JNJ_FY2024": "295145db75afd8e8df134f0174a75664a87b52958be6714b416faedfec1fbc83",
+    "JNJ_FY2025": "6426019453a6487bea3f2492002020db06674997e1443166ba38ca2543f4c692",
+    "JPM_FY2024": "830afbbd18885195839840dd847881510798ebe7bbba92083e3e0b1a3d3268cd",
+    "JPM_FY2025": "83d72e68b983fe3b1c30355844ded57b7da365e1f3be0be967435359b2acd2ea",
+    "MSFT_FY2025": "c10dad468c52425e756328ca005d1e86ea3b016467f4d6a2ecd83d59fd9e539a",
+    "MSFT_FY2026": "1f8cf13661dd43108cf7da14f94c7635f9a21ec66e5638091c31c0445f5f3002",
+    "NVDA_FY2025": "46ed580530f890380ca9ece8c4d1689f1cae9d5517205bd853eef016a0d6d848",
+    "NVDA_FY2026": "d6c9667d2a172cb3a58e3a41b296f39689b212e3acba6f7243ce6cc508f45051",
+    "WMT_FY2025": "32a535125288331c6f51d7859052ad1fbc6909d4b2296a2e7f3ff244d604201f",
+    "WMT_FY2026": "7c5b37c7b6f5ae48cb68fc8ee4b498e251c71a06887cea9c89eead349082753b",
+    "XOM_FY2024": "3d1b86a34d786902982186d609827374c43fde7bcf6cfa9282de3112a1724a49",
+    "XOM_FY2025": "0cbb7c4bb5c0ee780b89f31a5c7ebc664c28fd88b5485955eae1be0f4087adec"
+  },
+  "examples": {
+    "027f0206a5f7cc3c30e3": "936e865e00d7b3044e75c73725162b0195c885ff2ab5551fff50fe077db6b638",
+    "002c3a70fbbde7aa2a31": "05e8208273b810ebc2d727b2465a0573911a67d50ac0fc7de779d833457fed58",
+    "dd39c4350fce7422ee06": "cae074949699576a63014800d244ccc5f901089a5aeda838625136269994643e",
+    "d088b6493c223e8b451b": "8d859e99209920541214b3b0c6836892e5ba9baa9919ac8dd5e1981ba6cc3511",
+    "9e4e16d19a5de8f78ecd": "15e63d65854b27cedbfea37a72606ebc32e43daba889ba6fcfd2c13f772e94d2",
+    "4872101d88707e120904": "eb2d767aebfc79affd9d4af9b4e2288bf776bb41a17f12d74b9ef04739306133",
+    "a011eeb0532c03a77c79": "fe482f560b70402bd6eaf62a2d65b5e934f6e113563f65d7aaf6d4c17d03a7e1",
+    "42ba496977c57ce52b03": "b55b5aded32bfd8636693219ef6868ab1aca9f618cefbb15f96a32c10e03fe5e",
+    "8adb2ff7a4e30139c56e": "264f6e525d4f3cd77b3fea6081ccf46c58c9642d1be29036e07d3381765a7356",
+    "40d6aea22e6dd91bdbef": "7a1a91e218d9516d5712b09f3ea7227b3e3a83537fca028e6f8ab4cafb9a064d",
+    "122beaa4d0e0a9c9452f": "6d82b9bb282a565905bcc4ee0d3206dac145e0b794d0c59f804c28db530db060",
+    "6b1f1ee9c44ea6ab230e": "323e27ceb9e4e4c86761325b5d1092cac0f7b3c3e9dfefd6bb4e8e6c7ec685c5",
+    "8b1170e0616c2abdbf6b": "f7688f4e2025781742f34c8c5da54101e6cb12fb134e25e31515b2d69109e11d",
+    "864be13772bfb7828032": "1be8afcf3f746e7a7baab935540ec50b393ffa5f538b44bcb7ad2031996382fa",
+    "e2b0a6466c9d0788cb0a": "ba8d824404043dc4c125fd2e9c1e393c838eb4c07d68ad50deb555f4bfacf725",
+    "7c04121073c93a3eb900": "e11e2b8308db80ced4f81611882b898da3e022a6a19cffc84304a972be5424d4",
+    "6a1bf7f3db7241b735ec": "5c74a8e14d92a3a28b5e75b24e453d0b3198f45578370d1161d48b8114929881",
+    "f31f3c10bb2673ef979f": "d873462c723a6ba79518ee372876beb153869b23fcc238c966eb3ea62f8f94cd",
+    "0611bf0f3ea3bc4c6d77": "8c811f862418183f20bb0aad00c6b2dbc4302dbfc9166d6e58ad4059a1f73f69",
+    "90617beb640ae2cefac2": "676fa295fed772b1b4dcf7ab6cf5870407e4d4a351531201b3b2f42dec976c5e",
+    "b863614e2f2623cd08ef": "1dc0956745f677d9bad31827600289c505a04d8876de4520472e81ae81f07f49",
+    "f371f98a93f2ae75b460": "d3b6113bc4e1dca5692f3b04791d68292e9466e6fe9c97962e6ab0fe6d2664bd",
+    "478731a7e6c466d28e92": "c66a3a358167357c10eb742f07e899685b332019bc289d0d4c5163d59fbb2d1e",
+    "d57fa662393d177ed6b7": "8ba626d509840d96b28137f46bd90f4a1b1eb111a10216bf3e085604e92da081",
+    "37d9796337aaa5ccc49f": "566789c5a6c9bf4f099752673b537d3cd33f864544051f72cc40bf319a6501ec",
+    "1e626c1d65ad17a44c94": "e9c90afacc2483e61620580b91297297b4b558bb98e7b6435c096e5fb3735e7a",
+    "6031bee14c045f170fce": "c653e4f520373957929120218d4c71847e5f00013f305a8cd1281cbc04754072",
+    "989b3c02c91aaf42bcf1": "e13f8e1880d569556d55ed3f9b035a39086946c5d8d9a8dfcd3ba1dccf870ba1",
+    "520fec8163f0df9d7b37": "88d2235b7df230702fafa91eb013adfdd61e362f2cd5c29b065a8ef7e0745664",
+    "1243597e9370464e287b": "91a984e489808e513205222ddcfae8b3f0710b0484a055363ceb6455e9ac9a4d",
+    "55083cc52bf17b07c5da": "b3cafb97374ba2da8bb815aec9bbd16826d641a858e8bc236c0db461843177af",
+    "54d68d551f65d73b4506": "e819f48c26d10929ad7b9478c0967c89c1927163c6868ec3fa6d76a1baeef540",
+    "f9b38bbaa1559928f24d": "b6e61919b4c03a08421c8958a436de19a26e86ac0d9886df276d57620aba0e93",
+    "7d6a64bc9b03faec4cdf": "c303a762ee6eda46a428000e61d95b8664d64b0b87b9e004ff460023d9073185",
+    "9056d632a7c24131c13c": "2042e017de448db3883ad7cadbe9cb3d5da704768b61ae986a3552731a052099",
+    "85a26703c83d1586da78": "e879a30b810055585bcebd8f5a0e656f48a00c5124ad7d1112974c329fce23c3",
+    "aa9848b0a36b59ae854b": "8ee33abe276caed43ddda3b57a9966c5c13ce345dff79a6cf91ad8e0bea82e82",
+    "00f9b3f017c60341a2aa": "c464a2a39ba078f86d8d06be549dcca974ea7c4a36c6358c36922277d747eb31",
+    "b1558268faf4f1a6df45": "be9a23335528330448bc79f52191a750e22dce910699765b0a0b6d72d7ac12be",
+    "b7a2e626f7dbb45cd863": "68c6537c333949cb67545f89b66c466374b133a50d6c9349f9eb94c175440eca",
+    "53496e73540a0708cea2": "62d1f310f004ab1c58b9e27fa8174448a0e825146cc58b522665228dd196cc72",
+    "2776578c60aa05a0a89a": "59180e40de0a2a8d67fe756fc946832dd5c9d350ea8541a276fb48e14294b95b",
+    "00cf540d68aae5507be4": "561695c6e517d12f5608a51388d66134a8b7f2090fd77e817d8db0e7131536fa",
+    "53d0e9bee9ca547f667a": "44cf483d807f8e12699b9085d71f0fe9723b39c2fa31ab1e78f6817741bc5837",
+    "73f8f06ada9fd3e55ebe": "a600c9037fb9b8f1924f1a038dddaa20d91e703cc1d993af5d72950c7af15062",
+    "0991005d83a669b91d3f": "b52b4840f7ab98345979c96ae297b34118a68f5f121f2cab709a9bfc09cdc906",
+    "c561148219254ee210cd": "1486aa814633ae087fb380ca77b46937655f2e0ad847e0708092560c871124a8",
+    "f0f655c2622a65befdb3": "2d0090aa631b1d4158ca1dafe82a1ed4af26d0c2fed08ff9c715237503a588ad",
+    "7c75a3eee2eb3aac4cdf": "b58d7e24032e845bcaeedc28b0e7f1e72acb9cff78767c49441abf765ca71e5b",
+    "c2f5ff7b5b03be053907": "4063eead8a3ac81ac664e448a7bc2c699de94cd6d4ab1d6d77de7acb79cd710e",
+    "ffaa24a6e8264f8a940d": "8eddc9d734d5cd0d7bca31aac9d1c2024f96d57fc1821d760fa7bbe53fc1e4fb",
+    "00d001c18b7a0d7c9835": "8627a96e8f96b9960b48d38316926a77cd4f0fbabe4117d1114bf904eac4ceed",
+    "8668a0641126dd46f6e9": "8e42f4c7ebe4751d58f1dcfa45c0144938214529d31d453664a8dee161fffe23",
+    "5a3d7683f54313f1cc47": "ae513a7d39e982751fdbab6e1b4381cde543850236549d3c8f1a065335f1807a",
+    "9a60d4ac1a0d8a77a0bf": "ad32103461e4c3602b74bf4c4c75d1c4f47a417da178670a30fc6bd99b943ff7",
+    "a071d39463d69f60e79e": "06b3f4f24dae6f0b7a998f17abe790c11956b20a6e90e4479272af5738d7e9b8",
+    "25887a39f42b85caf174": "384138d3b16d148234b3cda18cb6b1759e643ad5a5d6e74006b4cc37f2ef7966",
+    "ea7e2b83516e31948f57": "9b7af5530d9420b84e0b5177dd3286d102005c06b59219122b459259a90a7e92",
+    "67420d9ac43499d0b0a9": "79bd309299ebb6839da8c3b5570286fc772eb2e02e8722ada3cb82fd557a370a",
+    "3efc8002c5088a963a6e": "4aae4ae894b822f4c93859cfa9d8cb389e04c064e41d73d031ae0418badc7f5c",
+    "8198daf07e88eb54e932": "e6b4fc34845caceaa8db80025c6592a9698867af982804d7e04a2a795cd87047",
+    "762bfb47a3299b74471d": "c9f238efadfc03cda55a79432b7ba72b728bd90129027c114a50fc1f4a808d6f",
+    "3b62a94745b9f8375512": "0e46ff88d1b654449d0a6c0765901b8d67f542451484e063f85fcb504d4b1a25",
+    "5951381cb185704a979c": "40b516338b6e15ebd7c8a3e9b9dc87e10590c61fdfdfc8ce2c4d78bb298a6970",
+    "f7c35ea19d0c6fb356cb": "ca10dd26bcf8e363dc18413a2e0d573c2d57c581c768afe10bbce3ff7322a51a",
+    "4077a4024fe76cfc3288": "ec9228e94d1dbb5086cc4530fc3da32af22c6cc68739ff4a354861ae553bc96b",
+    "a06add223911cf6c2bed": "a15107ce874b5414775abd3a429cb8ac27fc4fb3cb0d0bfb76a9ed4a8d13aed0",
+    "7baba5acc48882d9d1a3": "c07f3e60f2dcae5afd55739692da65974c4aafcb8d3ddbc8e9a7bff1e39d8a14",
+    "da8a5536e807f56e92fb": "7e3f4794b6526f33d001f19ddd54d1a71348422b6e8290d4325ae83e9a0bd9b4",
+    "fc1e2b9d5b32abd7d0d8": "0b042d2d7ec5523374f4c50ff99875a314fe790caee6f597542d7ab6a618734b",
+    "7f5f989e8322a8817c9a": "15645658f103219f766f82690cd9b34733a80f4ce9659dee634aea6db4b24139",
+    "9f0d04e270fe9d4a5381": "367f6664164fce0d2aa32baba373f51dd80e707e522dc64bc06ca65dea594c3f",
+    "97db992145e67a4f7261": "28ad4da2499c34b2fd281b13a4b711f508d95cfd7d70c99790275606f9cb7017",
+    "fd46d2f19fe966e3982c": "5102f4d53e6199f5fe68b103e5c0b071c6eb058d058d70b338e9f757e35b5830",
+    "86a5a20c40f139940f97": "320606005ec7c15150f753ccc9727b319ba1a774d89dcb37f7882eb155df9bca",
+    "a168737c5479071e2d6c": "b9414dfaf16a80a7b2f0241bae0113381fd6c4db56fdc4cd2550fcb138f1ee10",
+    "a08e2f12ddb7e944ca7e": "b2e7c9740cc6d939ba3f6d2ec65590440049bbbfa17f8e3403a49c6c07cc57bc",
+    "6ed3086a322b1d60842b": "08c816b52b9f3a7adffe5ead18cccc5e79f07c7ebaf021a004dda8b1aa1effd2",
+    "d6c4e346c9f48267ef23": "649595451b9e0c206adf3e329c82d3054723cc0b01342a0696eb1930402b9170",
+    "6f195a19928612790d09": "ab3005301e1158719e24c7ffb8594839fc0b2fb9e6982a5f91fd36cb5de56437",
+    "058fc89073ec1922bd29": "8733a3fe33cf3a1c248cc8baae7b37f90fac889894e6a3c71cec6a7d99079467",
+    "dc5c9340d892da8219c3": "1532547a15cdb39e01622df544ea37945c52bf1f767a169478c70293438e1d83",
+    "213d321505c793c81bcc": "b8b6e18b821af1ce62b160c1d05342307adc12acf4fc955f518cf298b5eed76c",
+    "dafe4a9373443a91142e": "74a0f4ece0cd2a65df73cec1dc9f4104d824c2982e3fad3e381bce7f129f3d2b",
+    "b82ecc1156ccd964b2d9": "2528fe948306dd83e91f35528b0b61f07869fbdae9be777363b75f41174138a7",
+    "7a6f922211f62dd22e72": "29f0b4bc0a0f95ecabcf7cf0aa8d3670c0c2b002314d9b417116fa485f4564b3",
+    "0da9cd30a3c7aea6b106": "f779ad569dadc74c7faa0abf0fe94aa8e52d74d466ed7d7ed15a3de4ebef503c",
+    "a7f8628b922f66b6d418": "d51e4731e8aa0cedf0b20da2b75a49f0364a633b44e5d28190a22eebe6b92403",
+    "64e22b962c3cf47feb13": "8dc6cac57ba1d27d2a14a714932be9580ee27144a3d3637dc38fd7c4ccd2da0a",
+    "7a04661a5bff059eec81": "41f6f967500ec62a4cf52d9c573a7f4694ce70761d8cc5b4be1d9cae5b463301",
+    "588e9472b27e0264e8f2": "68b04c7d588bb8b7d1165ccdfed11a46330a0ff34953e80fab3d19d8b5953d21",
+    "c21abd596445cf46bf3b": "ebef54021d10073f5df97df602ac8302d67f49aec90b29d1c0e08c07ed0d6b69",
+    "940fc0db030856bf9332": "2a80200f8984d3c7f3d6b3445ede085c06002490330a99ed12b2bf32f15241ce",
+    "2f86c55c5688cf900b99": "6d44f12f3aa012eb1787d690cfcc4f77635c2dce99be2e681d91867ddff57a03",
+    "da320333efbb53784aa2": "4a7c2ad937190b93354ea9e941f4c1694fee33386786ee1fa8383918ca65d4b9",
+    "43aa3863b934e753938e": "a97bfbe723b4c729fe0f5d7f5211779f6d3925354ca2f1c0851e97352f70c1f8",
+    "848e49365e4076f8053c": "fd50fb4858c61d5cfe99ab360b78a9d7d9e36ac0509c04a95be466c09b9c8e30",
+    "4ce87cc83626e804b2f6": "d2618822c796792e0be922b83a7f788001604e16cae68d2ca235376dac65d19e",
+    "16983a5ccd7d6e933e0e": "88d3a2e62c51e8c38daf497a47ec11450cd46f21a9eba644f3567bf5ab660325",
+    "d0e9f53bca7fdab8a5e7": "8e084573b38aefa0446cc3aff10a2136e26935f4b24a0d1d969fc70018f03c6d",
+    "dae2ff805c346c648750": "c63fd6050a91efa27658b718de0a06aa9f5168d8b8be02c9227a333e6fb93656",
+    "adfcfcc4929e01caf810": "26e6174503eedca5a177b368e74817db178b68b2bebb2c466ae71368bfcc301e",
+    "e7353afea64896ea6336": "bc44fa937b8c43d033f8f13f678a8a82110bb9091e64e4f25b14ee5d4fc30559",
+    "a476e4b6d65095baac42": "079c7e7a83e21760a5092021fa9eb6c600cd937f344ce4c39207e24484c8a8e6",
+    "a85313bc79f76ee0b815": "a2baf026602b7375b3dd2dcbc4fd25e9642bdefc22b2d20a69080f81ac689dac",
+    "1f218706a0dd617e5665": "61c65d9d6a95f038960e19d2d87d7755fdafa7c929c7cac30032167481e52710",
+    "e36f219018c36aa5e3f9": "f85e4932f4ecff1f2e34193f580fb56d8297b759adb3e02ad3f7867ac2f84281",
+    "2a0524bd6e22b80a002d": "e9c95ca802fdbcb88270ade926e43672a43d45d0b8dae7d30e9264c903e505cc",
+    "5efe3382fbb86a9efe77": "8c7e908a4cedea73ac56813bd9b6072db3b9321dafa0e91dacf189e1d9968451",
+    "88b225d3e85b117cd653": "2527811dd11342fc930a29317453b0389052e4a176641d478522bb4fd47ff2da",
+    "40e61ccd52334329a172": "e554ded719c37d19c29451ffb22e32498ef287f5cdd6a17db9556e2ba7615f32",
+    "b87c50f622a52a7714cb": "7b74216b3c5e100cece8b7283c1f0a730581ce16d4d75e81e0daded4726f298e",
+    "8bfd4770b023e577c8d7": "2e114e41b9fbf714dd2d0cbe8dc0237250a68fa1a37f8d933c936a091c1cecf8",
+    "bfec6b1c02923b519530": "ebed127e37788024976135a995c4d9f2a67c915753e01958ea4b7ec64de25230",
+    "9241c4e18bde92f4de2c": "a51b3d575bd7fc243c9f68f1b2b5047aa1d915fe4d0cc99f5bc98fc656d74266",
+    "eb4d9e31157a1cc010b2": "27fb487a66471b3bf61f6efdf01b9cb11d0ada79571a77cd54e7c9f2479af57f",
+    "642898b1542e2e53cb27": "1f5ca9c0295149acd8bcfb5c81121c076b70bf7b481fa2b6cdc1a98e16ba8c8c",
+    "c0cb951bf9c78e6a18ec": "b36eb66eba61a832ba6b3e4b67bfd92738c16fcbf4046e861a768215d014dcf2",
+    "22b6608a42414827c087": "fa99dcbbc0ba3c6dbe35047ebe269b5e0162b55f21ba1e37a0a894864c3092c2",
+    "f0708b178dc59050c07c": "c25f93ff8c7b2a774e6ba8d0c829607bb0748285a05f72e51e975baca683a111",
+    "28a6d7dce7895db1686a": "12d6a556bf519338a38ee99a94d18ba0b1b53987fa4065227d41a0fc009e08bd",
+    "224624ba5c8b1e69f09b": "76859f78b05c67ad305cbc958a0471733b7f266827628591b1c0eb907577be60",
+    "b11b25e08e7377044107": "6bea67e928ce7b9a84367a71d99f44cc5f4763238811383ad23f76ceb87bf78a",
+    "8d7b099233d0fbc76002": "30cce26c162aef7b3db19a047e9d44c731d44d3b4a6788e735462e4c581b21cf",
+    "5d9331e8c1feab072906": "fe5286c8a3471ca748ba59a5a212a69333b9d980e7cbe42251aa9fc181022da0",
+    "0429c579493d13d58941": "a03045700382e7bf8cf1406b60f881d36f71d97976809164f1589c8442086325",
+    "a9113ad6a1bdbf752de6": "72584cdfdb83364a1beeba62dccaeefb266c995172d7ab7d8649aba837187de4",
+    "259fdd4195a95a19e5bb": "db30dc638d1abe02109b871487ef97d2a689b896fdd639b3e91f2e38450464aa",
+    "3aa2dcd57a6c72bc304b": "8da08b4d99458248a4c9738d7df9db5c6b42d637cfad9f31ab436f6f6e9a4250",
+    "eef989397fe1e5e79705": "cf6ca47579761cccbdd21c4c69d7f1c10206b10778c2073b6d5d3e96e5e33a01",
+    "9b1de2d8a23520d5b21f": "9e7645d032ed82de4e0559f8d3244a1863b8510033d5f0e25ba963a97f8d64dc",
+    "144ead0e516e137d407d": "350fb7f1ac68dd461679e7e225c03fc7bae75cdfd309b0bcbbad4997fd275094",
+    "0a5f3cab9cd25c10077e": "ad0ad8d4c5119762fca35fea7500f6766edba89e1cf2da8615ad807e40b80f69",
+    "08d4eec4fd07a28321b5": "f0447964853a78159b274eac24a013046b4b0b41bc3fa1f96898cb1be564a034",
+    "8aa38fb11f4f47324c2e": "f43694930aa3e4af5217810f0f983ffe9436607a29a62362190f78d8de7e9c48",
+    "5b79dc8f81111ea1e3ec": "e77931eb53694933fe4862bedc4e7f7ddc97edf7fda73f155cbeafea0dae8cf6",
+    "0f8a9dc0d9b41a0f592b": "c45e4e448242f9e6bf8b96a125c2261523bf42f42dad538d23edae19c201b5b7",
+    "d229bf0a138a0b5d0bc3": "30335dc0911cb480716e1aeb19a475f4d0865905556ced665df1439e967efc04",
+    "6ef6cce1f4931999083b": "c65206254ebb0ca37ecdaf1e85bff6cabd5c3045056cd921d4f1132bfe12ed1a",
+    "d0ea33e2cb67335f79a9": "879acd830f90c2116ecbd0cd6c28765cc4b058746059bf8c1df6401b539516fb",
+    "9f3ec5d5588cb96422ec": "9150a8d50c0f60d5f7549fca80573866d87a751a6598b0b73a09e3e289c594a0",
+    "128e967e0ecc58fde164": "4476da2b7b8637e9e50eb17dd372328655108a3e6b59cfbc31d9417d75e4dce6",
+    "c7575458b167c0a648ca": "a2d2957eb0ed784791c6b6529469f3b9b71762417eb4513c9e2c6f12a8705484",
+    "16254020ff1a0b648cba": "43725f86a34dc25a6546e7d2ebd2cd1d29672453eefdc5689063d7cea483d249",
+    "1b8a3f1b1e9da85b6fe9": "db2a6dcf3ee65214fab0bdb750d69ae9d0c8e052da55a256f3c37aa85c48099f",
+    "a60062235feb4cee3846": "d0f61a75bb828c39168a357c62184f70cd8f7bd32e5fa8213e87bd0440ecbda5",
+    "270e3c9d5059af535d54": "76ea0643e477a4f98d33349da62b4205760c4e67cb1e16a84f7b9e7c050dc539",
+    "bf09b89e4df599bc2401": "3a9ea342581fe554d3e2d52cc9f29157786f4a10f7b692b38aa2466c6a4dfd17",
+    "24420e39b5250c987348": "50d7ba01d47bc6c5b1281775addb6442495bd2999cc0826c7b406e38a8ceadca",
+    "df2c670f7d403fd2e42e": "cf5ca1a19c6d26abe0baee299e8ad494c79f3853e854118888dd614789ccce69",
+    "0f4a44717fddd17acb78": "00df511961250f2610dea01a6dece3cbaf82183d279b47ffb4052e84f586e902",
+    "7f933c5f54825cf8814e": "bc24bdfabdb61ec8eee3208b7d606cb37fb9e163f5f452d371149a58adc1bf4f",
+    "8dff0ff6a52e23dfb76d": "80b3384a92dc7e3325abf05fd18d767a048adfcb610f92a27bf41907a5c9c51e",
+    "bc399211b56fa5aff448": "aa60998bebbd4196197c86ed84d5b83f6f84111ebd756a9c7001b51b183229cf",
+    "cb2b208d8e3cafcda955": "eab1b9978abeefc43ee92a3584bd0e1a80ce8ce7f7da4d8185e53bac034308cc",
+    "92c42c6e133bafab7a7f": "d12d56ab09407a57c06d134899a1f6c022fa0101eef8dc30df0ad51766f44fb6",
+    "04d6cd05a86cc67d64ed": "62cdd669f3ce8323f4cc21cba9b3dc7b01c4072a16cbb5b18228c12d687739ed",
+    "d325b308ad9595fe774b": "b88e1e60bdb84e6b7c85833846e992e5e17e835539068a0fe2f32c54bc094a9d",
+    "1d58eeaa81bcbd98ded7": "a0cf536dc34bb7dca9f234d566d78c48c1f3faff7be470e433db660ed163442e",
+    "5784bbf5cb4e1b9ee1fd": "7480d5d11b9a211ce9503eef5e480c3282b512bbb2cc63bba40041ef24029b87",
+    "02147748605dd5ea80e9": "ef0e0aa3bb1ca507f71438f78fee7d6847bff611c2968b685f9c806092b146a1",
+    "e99ea7f83b799b92495b": "4ace94371849f80ecfac2898b9f3d46fe116285d1138bbd652610185a05defbb",
+    "2010e77c6f24e28f761d": "d99fa42a0df612733a02d33856b7664c34155aaf74797ea57cf59d88607464a9",
+    "ab2b1160dd08362a4e27": "72c6db69434e83d21f7fea51d7bc2c91eea9b6ef1d3705a0e6ccf9617dad1c67",
+    "808c6f031adaf7a5b641": "13914bfb4c8f24feb263a097eb659bea49a3d693ba97e47ea7e8c85a31027b33",
+    "ea6f1043c829c8271caf": "c268b92f5a0581c55a0bf3af31417918fa37b2f836aac81a24d75ef0fe168508",
+    "f62a7eb972d0cf890e1f": "e63b6e5e71f2092c604265b0c412debb277b39d35a2067bd8d6d8f9f0ee50a2b",
+    "7e3116ee99e1bdd348cd": "7ffb9edf1b02170f88514d7a4e0cdda7e3ef6551c4ec3c5f6af1d094109d1a45",
+    "97dabd9b05dfc5125968": "61af2947c8c52f58622857be02d42b4c595c40bda26275e1428f2e4116bcd852",
+    "4cd5d28ba8588f2a7ca8": "bd923d9d87c8e003dcf47972dc3faf64f5af9b9b1a3140312daa252ce5020f03",
+    "4ed323d5a160c2d82225": "d667ad33065d9eee64fde6194b362e7b582600fc885f75de87b20466923123cd",
+    "59c156b4778aaca3bd27": "740de514a77019fbe3c06ed99c3374a0f475a935caa4ac352fb7946460874479",
+    "8395084c7946559a72ab": "0b03461815e1588ed301d38948850e56c6cb78a09d282111039e63d5c90c0c1e",
+    "fbc578a84f8a705968c6": "d4b8813688ce74cac153e313e427680df752d1bce5088f5888b49639bee70ec2",
+    "e60b5b18d629509a1eae": "519927acedcfd725563ff5068097e044d3ddd62f40668d8fd1262c852841db4d",
+    "c8246bacf7c4f1c2f0b5": "5db21c750ec4bf0ce2ae98bf79e81f4cf224d465494dec43447dfe3465ed5c13",
+    "34c6981ebaba70321acb": "bb68baba1f6022776426148ae1597c611162211f60b6e319ab38a76bc545d1a0",
+    "11ae130037868fa8451e": "78255616ca51e0da808ef75b40f64c2b3d1d7c871eab3af395bc8e1b4d630a0b",
+    "dffe614c11445ca60452": "9ec4fb47698292dd1b3f1ed6285dee338efc8472383a4ca60d1da95f44d5ddd6",
+    "1a712521113a19ec4188": "070728c92e0c7cfc796ba27cf0a6a3c4ee011445a3a9d73cc23f1214ed81d86b",
+    "55139e009f18e150c61a": "24e91d89f6adf835864d5af5e5c1a732f0dd5650ea412f6adc8a4b62a25f5f5b",
+    "6948507705da2d94a61e": "73b2d2f804d974425cb517398dce3aa168a6e09fc3cfc21b516a3d4cb895d0c6",
+    "3546ac9d94c005eb0bd1": "cbbdd40f22b8a713b793d75f0c287c9db8a8e42e01c5ca987d5fac9f00bee6b3",
+    "0b3a07d5ffe9bd6120cb": "c348240435c7bcad958590fe740e8e04d417d0de0b7ccf3a30915db526d693aa",
+    "b2d32cf67ddb5e8df7bd": "c58e15ee8992bb7a69ff14b23affb834c8dc90d26471f0f9ca4b64189b759cb9",
+    "368544069aa2e9d23e04": "61f591d12516c3d6930b2f36aad7205577aea57d910ee2918fc10ce01a82f6cd",
+    "8f7594ddbfbc81086544": "b83148c652f81df5d9f03df445fafb1c15c07a15bfcad73d1cd4daf1baa006d6",
+    "1da904e5b8a1907f120c": "3fb59de5b1ecadcd62eba519a7c856b51fd398e68f5709bebfb72e3bbd4c8e36",
+    "cd0c6899edd77be52317": "dcf7773370071ad55ca25f2a1d4415ec501becd8de068567639a615720727069",
+    "6a5477c9273daf8f35fc": "acd5d4de5e8768c280e4c5121c5331b8f43e12424ba798bf3a87ba3401522bcd",
+    "8cac48d898af0fff16c9": "ec89f755901ed438eb835f1c7822c42522e3e89188aaef4d644b80d918d08031",
+    "1d7a88ba29605176ae8f": "1915f057d62f06bb24ed87f32912dd0a03cbd836a69cde9a18d105133b38ccaf",
+    "6ea4e08bd447e702ed48": "3f5b37ab35cec14da49c39fb76dd6da067fb827683ca94a1ef294e892c6429ee",
+    "b4e2376de9b932332261": "1531340e894b39156bacf1b8a39ae07cae38ffad72660db5d1d84645ed05c8ce",
+    "1608018ffa9d11000576": "04e7cda73998308d726d7c02d685efdd982580a6ed8213bbb5f853355e3fdf02",
+    "8a9b61dd1d61be519411": "84421b195436e6f488ecee72d223eb247fc8806d3ea9a87df3c8cca7fba7e6a4",
+    "917a14e83d94edd2a30a": "9f28243596331b13484dd007cdba3c5985a28e51f79d44b06dbd8727f4d06695",
+    "370f314ce8a374517080": "cf31547135288b0f4be51288025fff9588aa7cda67f57de95088a7970dc47db3",
+    "bee407fed29b2cd7fa9e": "3c012f019d927b3b17b61847dd5c6d29c88514fe0555377441c07f57236e7c80",
+    "707ab5fd7c9ef4b4fd5e": "b043e9c5f8e2f9320de4db07bc36b122c87bc109a5201b0919606ca5762578b0"
+  },
+  "provenance": {
+    "027f0206a5f7cc3c30e3": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "002c3a70fbbde7aa2a31": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "dd39c4350fce7422ee06": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "d088b6493c223e8b451b": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "9e4e16d19a5de8f78ecd": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "4872101d88707e120904": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "a011eeb0532c03a77c79": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "42ba496977c57ce52b03": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "8adb2ff7a4e30139c56e": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "40d6aea22e6dd91bdbef": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "122beaa4d0e0a9c9452f": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "6b1f1ee9c44ea6ab230e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "8b1170e0616c2abdbf6b": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "864be13772bfb7828032": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "e2b0a6466c9d0788cb0a": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "7c04121073c93a3eb900": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "6a1bf7f3db7241b735ec": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "f31f3c10bb2673ef979f": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "0611bf0f3ea3bc4c6d77": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "90617beb640ae2cefac2": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "b863614e2f2623cd08ef": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "f371f98a93f2ae75b460": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "478731a7e6c466d28e92": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "d57fa662393d177ed6b7": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "37d9796337aaa5ccc49f": {
+      "methods": [
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "1e626c1d65ad17a44c94": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "6031bee14c045f170fce": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "989b3c02c91aaf42bcf1": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "520fec8163f0df9d7b37": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "1243597e9370464e287b": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "55083cc52bf17b07c5da": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "54d68d551f65d73b4506": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "f9b38bbaa1559928f24d": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "7d6a64bc9b03faec4cdf": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "9056d632a7c24131c13c": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "85a26703c83d1586da78": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "aa9848b0a36b59ae854b": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "00f9b3f017c60341a2aa": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "b1558268faf4f1a6df45": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "b7a2e626f7dbb45cd863": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "53496e73540a0708cea2": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "2776578c60aa05a0a89a": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "00cf540d68aae5507be4": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "53d0e9bee9ca547f667a": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "73f8f06ada9fd3e55ebe": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "0991005d83a669b91d3f": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "c561148219254ee210cd": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "f0f655c2622a65befdb3": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "7c75a3eee2eb3aac4cdf": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "c2f5ff7b5b03be053907": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "ffaa24a6e8264f8a940d": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "00d001c18b7a0d7c9835": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "8668a0641126dd46f6e9": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "5a3d7683f54313f1cc47": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "9a60d4ac1a0d8a77a0bf": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "a071d39463d69f60e79e": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "25887a39f42b85caf174": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "ea7e2b83516e31948f57": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "67420d9ac43499d0b0a9": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "3efc8002c5088a963a6e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "8198daf07e88eb54e932": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "762bfb47a3299b74471d": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "3b62a94745b9f8375512": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "5951381cb185704a979c": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "f7c35ea19d0c6fb356cb": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "4077a4024fe76cfc3288": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "a06add223911cf6c2bed": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "7baba5acc48882d9d1a3": {
+      "methods": [
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "da8a5536e807f56e92fb": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "fc1e2b9d5b32abd7d0d8": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "7f5f989e8322a8817c9a": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "9f0d04e270fe9d4a5381": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "97db992145e67a4f7261": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "fd46d2f19fe966e3982c": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "86a5a20c40f139940f97": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "a168737c5479071e2d6c": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "a08e2f12ddb7e944ca7e": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "6ed3086a322b1d60842b": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "d6c4e346c9f48267ef23": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "6f195a19928612790d09": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "058fc89073ec1922bd29": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "dc5c9340d892da8219c3": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "213d321505c793c81bcc": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "dafe4a9373443a91142e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "b82ecc1156ccd964b2d9": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "7a6f922211f62dd22e72": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "0da9cd30a3c7aea6b106": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "a7f8628b922f66b6d418": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "64e22b962c3cf47feb13": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "7a04661a5bff059eec81": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "588e9472b27e0264e8f2": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "c21abd596445cf46bf3b": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "940fc0db030856bf9332": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "2f86c55c5688cf900b99": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "da320333efbb53784aa2": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "43aa3863b934e753938e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "848e49365e4076f8053c": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "4ce87cc83626e804b2f6": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "16983a5ccd7d6e933e0e": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "d0e9f53bca7fdab8a5e7": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "dae2ff805c346c648750": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "adfcfcc4929e01caf810": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "e7353afea64896ea6336": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "a476e4b6d65095baac42": {
+      "methods": [
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "a85313bc79f76ee0b815": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "1f218706a0dd617e5665": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "e36f219018c36aa5e3f9": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "2a0524bd6e22b80a002d": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "5efe3382fbb86a9efe77": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "88b225d3e85b117cd653": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "40e61ccd52334329a172": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "b87c50f622a52a7714cb": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "8bfd4770b023e577c8d7": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "bfec6b1c02923b519530": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "9241c4e18bde92f4de2c": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "eb4d9e31157a1cc010b2": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "642898b1542e2e53cb27": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "c0cb951bf9c78e6a18ec": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "22b6608a42414827c087": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "f0708b178dc59050c07c": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "28a6d7dce7895db1686a": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "224624ba5c8b1e69f09b": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "b11b25e08e7377044107": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "8d7b099233d0fbc76002": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "5d9331e8c1feab072906": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "0429c579493d13d58941": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "a9113ad6a1bdbf752de6": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "259fdd4195a95a19e5bb": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "3aa2dcd57a6c72bc304b": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "eef989397fe1e5e79705": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "9b1de2d8a23520d5b21f": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "144ead0e516e137d407d": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "0a5f3cab9cd25c10077e": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "08d4eec4fd07a28321b5": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "8aa38fb11f4f47324c2e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "5b79dc8f81111ea1e3ec": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "0f8a9dc0d9b41a0f592b": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "d229bf0a138a0b5d0bc3": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "6ef6cce1f4931999083b": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "d0ea33e2cb67335f79a9": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "9f3ec5d5588cb96422ec": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "128e967e0ecc58fde164": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "c7575458b167c0a648ca": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "16254020ff1a0b648cba": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "1b8a3f1b1e9da85b6fe9": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "a60062235feb4cee3846": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "270e3c9d5059af535d54": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "bf09b89e4df599bc2401": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "24420e39b5250c987348": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "df2c670f7d403fd2e42e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "0f4a44717fddd17acb78": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "7f933c5f54825cf8814e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "8dff0ff6a52e23dfb76d": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "bc399211b56fa5aff448": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "cb2b208d8e3cafcda955": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "92c42c6e133bafab7a7f": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "04d6cd05a86cc67d64ed": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "d325b308ad9595fe774b": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "1d58eeaa81bcbd98ded7": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "5784bbf5cb4e1b9ee1fd": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "02147748605dd5ea80e9": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "e99ea7f83b799b92495b": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "2010e77c6f24e28f761d": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "ab2b1160dd08362a4e27": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "808c6f031adaf7a5b641": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "ea6f1043c829c8271caf": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "f62a7eb972d0cf890e1f": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "7e3116ee99e1bdd348cd": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "97dabd9b05dfc5125968": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "4cd5d28ba8588f2a7ca8": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "4ed323d5a160c2d82225": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "59c156b4778aaca3bd27": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "8395084c7946559a72ab": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "fbc578a84f8a705968c6": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "e60b5b18d629509a1eae": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "c8246bacf7c4f1c2f0b5": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "34c6981ebaba70321acb": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "11ae130037868fa8451e": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "dffe614c11445ca60452": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "1a712521113a19ec4188": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "55139e009f18e150c61a": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "6948507705da2d94a61e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "3546ac9d94c005eb0bd1": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "0b3a07d5ffe9bd6120cb": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "b2d32cf67ddb5e8df7bd": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "368544069aa2e9d23e04": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "8f7594ddbfbc81086544": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "1da904e5b8a1907f120c": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "cd0c6899edd77be52317": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "6a5477c9273daf8f35fc": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "8cac48d898af0fff16c9": {
+      "methods": [
+        "embeddings"
+      ],
+      "stratum": "Uncertain match / needs review"
+    },
+    "1d7a88ba29605176ae8f": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "6ea4e08bd447e702ed48": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    },
+    "b4e2376de9b932332261": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential deletion"
+    },
+    "1608018ffa9d11000576": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "8a9b61dd1d61be519411": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "917a14e83d94edd2a30a": {
+      "methods": [
+        "embeddings",
+        "tfidf",
+        "literal"
+      ],
+      "stratum": "Unchanged"
+    },
+    "370f314ce8a374517080": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Potential substantive revision"
+    },
+    "bee407fed29b2cd7fa9e": {
+      "methods": [
+        "literal"
+      ],
+      "stratum": "Potential addition"
+    },
+    "707ab5fd7c9ef4b4fd5e": {
+      "methods": [
+        "embeddings",
+        "tfidf"
+      ],
+      "stratum": "Minor rewording"
+    }
+  }
+}

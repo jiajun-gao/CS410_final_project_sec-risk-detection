@@ -1,0 +1,2 @@
+# Keep raw SEC bytes intact across Windows and Unix checkouts.
+data/raw/*.htm -text

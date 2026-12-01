@@ -148,12 +148,14 @@ def review_priority(label: str, ratio: float | None, n_words: int,
 
 
 def build_results(old: list[dict], new: list[dict], alignment: dict, threshold: float,
-                  minor_max: float = config.MINOR_CHANGE_MAX, escalate_cues: bool = True) -> list[dict]:
+                  minor_max: float = config.MINOR_CHANGE_MAX, escalate_cues: bool = True,
+                  uncertain_band: float = config.UNCERTAIN_BAND) -> list[dict]:
     """Combine alignment + change heuristics into ranked result rows."""
     rows = []
     for m in alignment["matches"]:
         o, n = old[m["old_idx"]], new[m["new_idx"]]
-        c = classify_match(o, n, m, threshold, minor_max=minor_max, escalate_cues=escalate_cues)
+        c = classify_match(o, n, m, threshold, minor_max=minor_max, escalate_cues=escalate_cues,
+                           uncertain_band=uncertain_band)
         rows.append({
             **c,
             "similarity": round(m["similarity"], 4),

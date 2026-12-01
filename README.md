@@ -1,33 +1,59 @@
-# Detecting Emerging Risks in Corporate SEC Filings Using Text Mining
+# riskdiff: Detecting Emerging Risks in Corporate SEC Filings
 
-The Streamlit explorer and research agent compare the *Risk Factors* (Item 1A) sections of two consecutive
-annual Form 10-K filings of the same company. Readers can start with the six bundled filings
-from Apple, NVIDIA and Intel, or look up another SEC-listed issuer by name or ticker.
-Each flagged passage links back to the filing. A separate monitor displays market quotes
-and historical prices alongside filing dates for timeline context.
+Compare the **Risk Factors (Item 1A)** sections of two consecutive annual Form 10-K
+filings from the same company. The tool aligns paragraphs, highlights wording changes
+as a redline, flags potential additions, deletions and revisions, tags risk categories,
+and links every flagged passage back to the filing on SEC.gov.
+
+**Live app:** LIVE_URL_PLACEHOLDER
+
+The included corpus has 20 filings from 10 companies: AAPL, NVDA, INTC, MSFT, AMZN,
+JPM, JNJ, XOM, WMT and CAT. You can also look up any other SEC filer by name or ticker.
+Use the Streamlit app to explore comparisons, ask the research agent, or watch prices
+alongside filing dates; use the command line for batch exports and the
+annotation/evaluation workflow.
 
 This is **disclosure analysis**. The tool does not predict stock prices, and a change in
 disclosure wording does not prove a change in actual business risk. All labels are
 preliminary heuristic flags for human review; **no threshold has been validated and no
 accuracy figures exist yet.**
 
-Team: Jiajun Gao (coordination, semantic matching, change detection, integration) ·
-Yingcheng Deng (data collection, preprocessing) · Sihan Wang (risk categorisation,
-evaluation) · Zhenhan Zhao (interface, application testing).
+Team: Jiajun Gao (coordination, semantic matching, change detection, integration, interface) ·
+Yingcheng Deng (data collection, preprocessing, backend and evaluation workflow) · Sihan Wang
+(risk categorisation, evaluation) · Zhenhan Zhao (interface, application testing).
+
+## Requirements
+
+| Requirement | Details |
+| --- | --- |
+| Python | 3.11 or newer (tested with 3.11–3.13) |
+| Compute | CPU only; no GPU required |
+| Network | To install dependencies and download MiniLM on first use |
+| SEC access | A real contact email in `SEC_USER_AGENT`, only for live EDGAR lookups and downloads |
+| Optional | MySQL 8 or SQLite for the database views; an OpenAI API key for the research agent |
+
+The bundled filings work offline once dependencies are installed. TF-IDF and literal
+comparison need no model download.
 
 ## Install and run
-
-Use Python 3.11 and an environment with the packages below. The bundled Explorer and TF-IDF comparison work offline. Live filing discovery requires an SEC contact identity. The AI agent also requires an OpenAI API key and a tool-calling model available to your account.
 
 ```powershell
 python -m venv .venv
 .venv\Scripts\Activate.ps1
-python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -r requirements.txt
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
+$env:PYTHONIOENCODING = "utf-8"
+python -m streamlit run app.py
 ```
 
-To try the bundled data immediately, run `python -m streamlit run app.py`, select **10-K Risk Diff Explorer**, choose **TF-IDF cosine (baseline)** and press **Compare filings**. This path works without credentials or a database server.
+On macOS/Linux use `python3 -m venv .venv`, `source .venv/bin/activate` and
+`cp .env.example .env`. `requirements.txt` pulls the CPU build of PyTorch, so the
+embedding model does not download GPU libraries. `requirements-lock.txt` pins the
+versions tested on Windows / Python 3.12 for the backend.
+
+Open the local URL Streamlit prints (normally `http://localhost:8501`), select
+**10-K Risk Diff Explorer**, choose **TF-IDF cosine (baseline)** and press
+**Compare filings**. This works without credentials or a database server.
 
 ### Database and credentials
 
@@ -47,7 +73,7 @@ After editing `.env`, start or restart the app from the repository root with `py
 
 ### Using the four views
 
-- **10-K Risk Diff Explorer.** Compare the bundled issuers immediately or open **Find a company on EDGAR** to look up a ticker or name and store the latest two original 10-Ks. Review extraction previews and warnings, choose alignment settings, then compare or export. For newly discovered issuers the FY label uses the year of the period-end date. The SEC period end and filing date are displayed separately.
+- **10-K Risk Diff Explorer.** Compare the ten bundled issuers immediately or open **Find a company on EDGAR** to look up a ticker or name and store the latest two original 10-Ks. Review extraction previews and warnings, choose alignment settings, then compare or export. For newly discovered issuers the FY label uses the year of the period-end date. The SEC period end and filing date are displayed separately.
 - **Live AI SEC Agent.** Select **Microsoft filings and quote** to request a comparison of Microsoft’s latest two 10-Ks and a dated quote. Expand **Tool execution trace** to see where the filing metadata, passages, comparison and quote came from. Under **Cited passages**, review the preliminary label, paragraph ID, filing date and SEC source for each side of a revision. The five declared tools cover company resolution, filing retrieval, comparison, stored keyword search, and market data. The model has no SQL execution tool.
 - **Stock Price Monitor.** Start with the database companies, add a ticker, and select 1M through 2Y of daily history. The monitor supports manual refresh and a timed refresh while the view is open. Quotes carry a source timestamp and available currency. Filing-date markers provide timeline context only.
 - **Database & Cache Status.** Inspect counts, individual filings, extraction methods and warnings. Refresh downloads the selected SEC document and re-extracts Item 1A. Changed paragraphs invalidate comparisons that used them.
@@ -61,67 +87,118 @@ python scripts/fetch_filings.py              # reconstitute the bundled document
 python scripts/build_annotation_sample.py    # regenerate the 20 candidates
 ```
 
-## Bundled filings and extraction results
+## Deployment
 
-Source: SEC EDGAR (public). Machine-readable copy with URLs, retrieval times, sizes, and
-SHA-256 hashes: [data/manifest.json](data/manifest.json). These were the two most recent
-10-Ks for each company on 2026-11-15. Fiscal period and filing date are recorded
-separately because the three fiscal calendars differ, so "FY2025" does not mean the same
-months for each company.
+The public app runs on [Streamlit Community Cloud](https://streamlit.io/cloud) from this
+repository's `main` branch, with `app.py` as the entry point and Python 3.12. Each push to
+`main` redeploys it. Credentials go in the app's **Secrets** settings, not in the
+repository; top-level secrets are exposed as environment variables:
 
-| Filing ID | Company | Fiscal period ended | Filed | Accession no. |
-| --- | --- | --- | --- | --- |
-| AAPL_FY2025 | Apple Inc. | 2025-09-27 | 2025-10-31 | 0000320193-25-000079 |
-| AAPL_FY2026 | Apple Inc. | 2026-09-26 | 2026-11-03 | 0000320193-26-000026 |
-| NVDA_FY2025 | NVIDIA Corporation | 2025-01-26 | 2025-02-26 | 0001045810-25-000023 |
-| NVDA_FY2026 | NVIDIA Corporation | 2026-01-25 | 2026-02-25 | 0001045810-26-000021 |
-| INTC_FY2024 | Intel Corporation | 2024-12-28 | 2025-01-31 | 0000050863-25-000009 |
-| INTC_FY2025 | Intel Corporation | 2025-12-27 | 2026-01-23 | 0000050863-26-000011 |
-
-Each company is compared only with its own previous annual report. There is no
-cross-company matching.
-
-Extraction results on these filings (after artifact removal):
-
-| Filing | Method | Section length | Paragraphs (headings) |
-| --- | --- | --- | --- |
-| AAPL_FY2025 | Item 1A heading | 67,524 chars | 106 (32) |
-| AAPL_FY2026 | Item 1A heading | 85,920 chars | 121 (33) |
-| NVDA_FY2025 | Item 1A heading | 110,212 chars | 212 (33) |
-| NVDA_FY2026 | Item 1A heading | 114,248 chars | 227 (34) |
-| INTC_FY2024 | "Risk Factors" heading fallback | 101,482 chars | 162 (24) |
-| INTC_FY2025 | "Risk Factors" heading fallback | 95,874 chars | 156 (22) |
-
-Intel's 10-K has no "Item 1A" heading in the body (it uses its own layout plus a
-cross-reference index), so the fallback is used and the app always shows a warning and
-asks for confirmation. We checked the Intel start and end boundaries by hand for both
-years; they were correct.
-
-## Project layout
-
+```toml
+RISKDIFF_DATABASE_URL = "sqlite:///data/cache/riskdiff.sqlite3"
+SEC_USER_AGENT = "riskdiff CS410 your.email@example.edu"
+LLM_API_KEY = "sk-..."      # optional: enables the research agent
+LLM_MODEL = "gpt-4o-mini"
 ```
-app.py                      Streamlit interface
-.streamlit/config.toml      theme colours and fonts
-riskdiff/
-  config.py                 scope (companies, filings), paths, all heuristic defaults
-  ingest.py, edgar_live.py  bundled downloads, live SEC discovery and metadata cache
-  db.py, research.py        SQL repository and shared research operations
-  agent.py, live_ui.py      OpenAI tools, citations and database inspection
-  market.py, market_ui.py   quotes, snapshots, watchlist and filing timeline
-  extract.py                HTML -> text blocks, Item 1A location, warnings
-  preprocess.py             paragraph segmentation, IDs, normalisation, heading context
-  align.py                  embeddings (cached), TF-IDF, one-to-one matching
-  changes.py                change labels, review cues, review priority, word diff
-  export.py                 CSV/JSON export, annotation template, candidate sampling
-  pipeline.py               glue between the stages
-  theme.py                  stylesheet, change map and passage-card rendering
-scripts/                    fetch_filings, build_annotation_sample, smoke_test_app
-tests/                      pipeline, EDGAR, SQL, agent, market and Streamlit tests
-sql/schema.sql              standalone MySQL 8 schema
-data/raw/                   original filing HTML        data/extracted/  extracted text, paragraphs, diagnostics
-data/manual/                manually supplied text      data/cache/      model vectors and EDGAR metadata
-annotation/                 guidelines, blank template, 20 candidate examples
-docs/evaluation_plan.md     plan for the ~200-example evaluation (not run)
+
+The hosted SQLite database is temporary: it is reset whenever the app restarts.
+
+## Command-line comparisons
+
+List filing IDs and their actual period-end/filing dates:
+
+```text
+python -m riskdiff list
+```
+
+Compare two filings from the same company, in chronological order:
+
+```text
+python -m riskdiff compare --old INTC_FY2024 --new INTC_FY2025 --method embeddings --out outputs/intel.json
+python -m riskdiff compare --old INTC_FY2024 --new INTC_FY2025 --method tfidf --out outputs/intel-tfidf.csv
+python -m riskdiff compare --old INTC_FY2024 --new INTC_FY2025 --method literal --out outputs/intel-literal.csv
+```
+
+Use `--threshold 0.65`, for example, to change the embedding matching threshold.
+Defaults are 0.60 for embeddings and 0.30 for TF-IDF. Literal comparison matches only
+identical normalized paragraphs and uses a fixed threshold of 1.0. Fiscal-year labels
+follow different company calendars; consult the listed dates when choosing filings.
+
+Outputs are written to the requested path. CSV includes full source paragraphs and
+IDs, SEC URLs, labels, scores/reasons, categories with keyword evidence, and extractive
+summaries with source offsets. CLI JSON includes nested paragraphs, comparison
+parameters and extraction diagnostics; UI JSON uses a flattened `results` format.
+
+| Label | Interpretation |
+| --- | --- |
+| Unchanged | Identical normalized disclosure text |
+| Minor rewording | Small lexical change without a number/negation review cue |
+| Potential substantive revision | Larger wording change or a number/negation cue |
+| Potential addition / deletion | A paragraph with no accepted counterpart |
+| Uncertain match / needs review | Weak or ambiguous correspondence |
+
+Categories are cybersecurity, regulatory, supply_chain, competition,
+financial_condition, macroeconomic and other. Multiple categories can apply. Summaries
+quote source text; they do not generate new claims. Labels and ranking are preliminary
+review aids, not measures of financial severity or investment advice. No validated
+real-data accuracy is currently reported.
+
+## Download or restore source data
+
+[data/manifest.json](data/manifest.json) contains source URLs, accession numbers,
+dates and checksums. To restore missing source files, identify your SEC requests with
+your own real contact email (replace the example):
+
+```powershell
+$env:SEC_USER_AGENT = "Your Project your.real.email@example.edu"
+python scripts/fetch_filings.py
+```
+
+On macOS/Linux, set the variable with
+`export SEC_USER_AGENT="Your Project your.real.email@example.edu"` before running the
+same Python command. The contact is read at runtime and is not stored in the manifest.
+
+`fetch_filings.py` skips existing downloads and re-extracts sections. Add `--force`
+only when you intend to re-download all source filings. For the configured ten-company
+scope, `python scripts/expand_corpus.py --as-of 2026-11-28` discovers missing company
+pairs and preserves existing ones. It is not an arbitrary ticker-import command.
+Refresh data before annotation: changing source text can invalidate a labeling batch.
+
+## Annotation and evaluation
+
+For the supplied evaluation batch, give each of two independent annotators one of
+[annotator_a.csv](annotation/batch1/annotator_a.csv) and
+[annotator_b.csv](annotation/batch1/annotator_b.csv), together with the
+[annotation guidelines](annotation/annotation_guidelines.md). Both files contain the
+same 200 examples with blank human fields and no model predictions. Keep the sampling
+manifest with the coordinator until the independent pass is complete.
+
+After both files are filled:
+
+```text
+python -m riskdiff reconcile annotation/batch1/annotator_a.csv annotation/batch1/annotator_b.csv --manifest annotation/batch1/manifest.json --out annotation/batch1/consensus.csv
+```
+
+Resolve rows marked `needs_review`: fill the final judgments, preserve both original
+annotator columns and set `adjudication=resolved`. Then tune and evaluate:
+
+```text
+python -m riskdiff evaluate annotation/batch1/consensus.csv --manifest annotation/batch1/manifest.json --split tune --settings config/evaluation_defaults.json --out outputs/tune.json
+python -m riskdiff freeze-settings outputs/tune.json --out outputs/frozen-settings.json
+python -m riskdiff evaluate annotation/batch1/consensus.csv --manifest annotation/batch1/manifest.json --split test --settings outputs/frozen-settings.json --out outputs/test.json
+```
+
+Choose parameters using tuning companies only; freeze the selected tuning run before
+looking at test results. The supplied batch has 60 tuning examples and 140 test
+examples, separated by company. Empty labels or unresolved disagreements are rejected.
+Metrics cover change detection, category classification and sampled ranking precision.
+They are relative to the sampled candidate set, not exhaustive filing-level recall.
+See [evaluation methodology](docs/evaluation_plan.md) for definitions and limitations.
+
+To create a separate batch without overwriting human work:
+
+```text
+python -m riskdiff prepare-annotations --out annotation/batch2 --count 200 --seed 410
 ```
 
 ## Pipeline
@@ -151,7 +228,7 @@ docs/evaluation_plan.md     plan for the ~200-example evaluation (not run)
    or digits are filtered; short passages are kept.
 4. **Alignment.** Identical normalised paragraphs are paired first, in order. For the
    rest, cosine similarity is computed either from `all-MiniLM-L6-v2` sentence embeddings
-   (cached per filing in `data/cache/`) or from TF-IDF vectors (unigrams and bigrams,
+   (cached per filing in `data/cache/`; long paragraphs are split into chunks under the token limit and averaged, so nothing is truncated) or from TF-IDF vectors (unigrams and bigrams,
    stop words kept). Pairs at or above the threshold are accepted greedily from the
    highest similarity down, and only if both paragraphs are still free, so the matching
    is deterministic and one-to-one. A match is flagged *ambiguous* when a competing
@@ -197,42 +274,29 @@ base: addition 0.70, deletion 0.70, uncertain 0.50, substantive 0.40, minor 0.05
 
 Every result shows the reason it was flagged.
 
-## Demonstration walkthrough
+## Verification and troubleshooting
 
-1. `streamlit run app.py`. Company **NVIDIA**, old FY2025, new FY2026, embeddings, default
-   threshold. Read out the fiscal period end and filing date of each filing.
-2. Open **Extraction check**: start marker "Item 1A. Risk Factors", end marker "Item 1B",
-   section length, first and last passages. Point out the note that the table-of-contents
-   entry was skipped.
-3. Press **Compare filings**. Show the counts by label, then the ranked list. Open a
-   top-ranked item and show the side-by-side text, word-level highlighting, similarity,
-   and the "Why flagged" line. Follow the SEC.gov link to the source.
-4. Filter to **Potential addition** to show the empty-state explanation on the old side,
-   then to **Minor rewording** to show small edits.
-5. Switch the alignment method to **TF-IDF**, compare again, and note how the counts move.
-   Lower or raise the threshold to show how additions/deletions trade off against matches.
-6. Select **Intel** to show the extraction warning, the confirmation checkbox, and the
-   manual-text override.
-7. Download the CSV, and open `annotation/annotation_candidates.csv`.
+```text
+python -m pytest -q
+python scripts/validate_corpus.py --report outputs/validation_results.json
+python scripts/smoke_test_app.py
+```
 
-Topics the team intends to examine in the results - AI-related competition and demand,
-semiconductor supply and manufacturing, export restrictions, cybersecurity, regulation,
-supplier and customer dependence - are things to look for, not findings. Report a change
-only when the filing text shown in the tool supports it.
+The corpus validator runs ten pairs with all three methods and writes comparison
+exports under `outputs/comparisons/`. It checks data integrity, paragraph coverage and
+summary traceability. These checks do not establish human-label accuracy.
 
-## Verification
-
-**37 automated tests passed**, including all 17 original pipeline tests and the real MiniLM alignment check. The tests exercise extraction boundaries, paragraph matching, export, EDGAR lookup, cache reuse, database transactions, agent tool dispatch, market-data fallback and the Streamlit workflow.
-
-| Check | Verified result |
+| Issue | Action |
 | --- | --- |
-| Bundled Explorer | The Apple comparison completed with both embeddings and TF-IDF, including with MySQL offline. |
-| MySQL 8.4 | Both automatic table creation and the standalone schema were exercised. Six filings, 984 paragraphs and 183 Intel TF-IDF change rows survived a database round-trip. |
-| Stock monitor | A live MSFT request returned 64 daily bars for the three-month view. Its timestamped quote was saved to SQLite and read back. |
-| EDGAR and OpenAI | Mocked services exercised filing retrieval, extraction, comparison, citations and tool errors. A combined live Microsoft run remains unverified and requires a configured SEC contact and OpenAI credentials. |
-| Intel repair and annotation sample | Re-extracting FY2024 from the original HTML yielded 162 passages. The regenerated 20-example sample includes all six preliminary labels for each of the three bundled companies. |
+| Missing Python package | Install requirements using the same Python interpreter that launches the application |
+| Embedding model unavailable | Allow its first download, or use TF-IDF / literal comparison |
+| SEC HTTP 403 | Check your real-contact User-Agent; stop and retry later rather than bypassing the rejection |
+| Short or incomplete section | Inspect the original filing and supply a complete Risk Factors section; short manual overrides are rejected |
+| Modified paragraph cache | Re-extract from the source with `python scripts/fetch_filings.py`; review any affected annotations |
+| Unicode error in a Windows terminal | Set `PYTHONIOENCODING=utf-8` as in the installation instructions |
 
-These checks establish software behavior. Measuring how accurately the labels identify disclosure changes requires a human-annotated evaluation set. See the [evaluation plan](docs/evaluation_plan.md).
+Matching is one-to-one and may misclassify split/merged paragraphs. Extraction,
+categories, numeric cues and summaries remain heuristic and require source review.
 
 ## Known limitations
 
@@ -243,8 +307,8 @@ These checks establish software behavior. Measuring how accurately the labels id
 - Thresholds, cutoffs, and priority weights are hand-set and unvalidated.
 - The labels measure wording change. A one-word edit can matter and a full rewrite may
   not; the number and negation cues are crude and noisy.
-- MiniLM truncates input at 256 word pieces, so long paragraphs are embedded from their
-  opening only. TF-IDF sees the whole paragraph but not paraphrase.
+- Long paragraphs are embedded as an average of chunks, which can blur a change that
+  sits in one part of a long passage. TF-IDF sees the whole paragraph but not paraphrase.
 - Greedy matching is not globally optimal.
 - Extraction is rule-based and tuned on three filers. Intel needs the fallback path.
   Paragraphs split by a page break at a sentence boundary cannot be detected and stay
@@ -252,16 +316,45 @@ These checks establish software behavior. Measuring how accurately the labels id
   flattened to one line per row.
 - Paragraph IDs are positional: stable for a given extraction, but they change if the
   extraction rules change.
-- The bundled evaluation corpus covers three technology companies. Live discovery expands coverage; extraction and label quality have not been validated across all issuers.
+- The bundled corpus covers ten companies (20 filings). Live discovery expands coverage; extraction and label quality have not been validated across all issuers.
 
-## Remaining research and deployment work
+## Project layout
 
-- [ ] Expand the manually evaluated corpus to about 10 companies
-- [ ] Form 10-Q support
-- [ ] Management's Discussion and Analysis extraction
-- [ ] Robust split/merge and many-to-many alignment
-- [ ] Full automated risk categorisation
-- [ ] Model fine-tuning
-- [ ] Completed ~200-example annotation
-- [ ] Formal evaluation and performance claims (plan: `docs/evaluation_plan.md`)
-- [ ] Production deployment and account management
+```
+app.py                      Streamlit interface
+.streamlit/config.toml      theme colours and fonts
+riskdiff/
+  __main__.py               command line (list, compare, annotation and evaluation)
+  config.py                 scope (companies, filings), paths, all heuristic defaults
+  ingest.py, edgar_live.py  bundled downloads, live SEC discovery and metadata cache
+  extract.py                HTML -> text blocks, Item 1A location, warnings
+  preprocess.py             paragraph segmentation, IDs, normalisation, heading context
+  align.py                  embeddings (chunked, cached), TF-IDF, literal, one-to-one matching
+  changes.py                change labels, review cues, review priority, word diff
+  enrichment.py             keyword risk categories and extractive summaries
+  pipeline.py               glue between the stages
+  export.py                 CSV/JSON export, annotation template, candidate sampling
+  evaluation.py             annotation reconciliation, tuning and test metrics
+  db.py, research.py        SQL repository and shared research operations
+  agent.py, live_ui.py      OpenAI tools, citations and database inspection
+  market.py, market_ui.py   quotes, snapshots, watchlist and filing timeline
+  theme.py                  stylesheet, change map and passage-card rendering
+  io_utils.py               hashing and atomic JSON writes
+scripts/                    fetch_filings, expand_corpus, validate_corpus, build_annotation_sample, smoke_test_app
+tests/                      pipeline, backend, EDGAR, SQL, agent, market and Streamlit tests
+sql/schema.sql              standalone MySQL 8 schema
+config/                     evaluation defaults
+data/raw/                   original filing HTML        data/extracted/  extracted text, paragraphs, diagnostics
+data/manifest.json          sources, accession numbers, dates and checksums
+annotation/                 guidelines, template, candidates and the 200-example batch1
+docs/                       implementation notes, evaluation plan, team handoff, progress report
+```
+
+## Documentation
+
+- [Implementation reference](docs/implementation.md): processing stages and defaults.
+- [Evaluation methodology](docs/evaluation_plan.md) and [annotation guidelines](annotation/annotation_guidelines.md).
+- [Team handoff / development progress (中文)](docs/team_handoff.md).
+
+Virtual environments, `.env`, embedding caches, the local database and generated
+`outputs/` stay local and are not committed.

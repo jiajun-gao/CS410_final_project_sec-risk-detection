@@ -13,6 +13,7 @@ from sqlalchemy.dialects import mysql, sqlite
 from sqlalchemy.engine import Engine, URL
 
 from . import config
+from .enrichment import enrich
 
 schema = sa.MetaData()
 # Long paragraphs and original tool traces must survive a MySQL round-trip.
@@ -257,6 +258,9 @@ class Repository:
                            new=passages.get(r["new_paragraph_id"]))
                 if r["nearest_similarity"] is not None:
                     row.update(nearest_similarity=r["nearest_similarity"], nearest_id=r["nearest_id"])
+                # Categories and summaries are deterministic functions of the passage text,
+                # so they are recomputed rather than stored.
+                row.update(enrich(row))
                 rows.append(row)
             params = {k: summary[k] for k in ("method", "threshold", "minor_max", "escalate_cues")}
             params.update(summary["settings_json"])

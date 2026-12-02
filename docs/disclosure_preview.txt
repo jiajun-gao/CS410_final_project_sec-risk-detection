@@ -50,14 +50,15 @@ frontend/dist updates the website without changing the tunnel or public URL.
 To build a candidate without changing the running website, run from frontend/:
   npm run build -- --outDir ../outputs/disclosure-release
 
-Before deployment, back up the existing frontend/dist outside that directory.
-Copy candidate assets into dist/assets first, retaining old hashed assets so
-existing browser sessions can finish loading their previous bundle. Replace
-index.html last using an atomic file replacement. Verify the public page and its
-referenced assets after deployment. Restoring the previous index.html switches
-back to the previous release while its hashed assets remain available. This
-frontend publication does not require restarting the API, resetting data, editing
-.env, or recreating the Cloudflare tunnel.
+Copy candidate assets into dist/assets first, then replace index.html last using
+an atomic file replacement. Verify the public page and its referenced assets,
+then remove generated assets that are absent from the new build. Existing tabs
+may need a refresh after old hashed assets are removed. Generated build files
+and backups are not committed. For a complete source rollback, check out the
+desired Git commit in a separate directory, install its locked dependencies,
+rebuild it, and publish that build. Classic view remains available independently
+of deployment rollback. This frontend publication does not require restarting
+the API, resetting data, editing .env, or recreating the Cloudflare tunnel.
 
 Local review environment
 ------------------------

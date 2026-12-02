@@ -1,0 +1,82 @@
+Disclosure comparison views and rollback
+=======================================
+
+The DYC/main implementation includes Summary view and the original Classic view.
+All labels, extractive summaries, source passages, review priorities, and exports
+come from the existing comparison service. No backend API or matching changes
+are required.
+
+Using the views
+---------------
+Summary view shows six compact passages per page. Filter by change type or risk
+category, search the source text, and choose whether to include headings. Open a
+card or Compare Diff to read the complete sources in a wide right-side drawer.
+The drawer includes the source-grounded takeaway and citation, review signals,
+word-level highlights, and previous/current filings. Highlight Diff switches to
+plain reading. Prev/Next and the arrow keys navigate the entire filtered result
+set. Escape, the close button, or the backdrop dismisses the drawer and restores
+focus. Long text scrolls inside the drawer; narrow screens stack the two filings.
+
+Ask AI opens the existing Research assistant page with a removable reference
+containing the company, exact filing IDs/years, SEC URLs, and paragraph IDs. It
+preserves an existing draft and never sends automatically. With a reference and
+no typed question, Send asks for possible business implications and uncertainty.
+Long source excerpts are explicitly marked as truncated. The combined question
+and reference must fit the existing 8,000-character API limit.
+
+The summaries remain extractive source excerpts, not generated impact analysis.
+Change types and review ordering are heuristic cues; the UI does not invent
+High/Medium/Low business-impact classifications. Inline highlights reuse the
+API's existing word-level diff, keeping service and UI results consistent.
+
+Immediate visual rollback
+-------------------------
+Choose Classic view to return to the original inline side-by-side workspace.
+Both views share comparison results, filters, settings, source tools, and exports.
+The URL parameter comparison=classic selects the original layout on reload;
+comparison=summary selects the compact layout. No rebuild or data reset is needed.
+
+The pre-change source baseline is commit 637d5cd. The release host also retains a
+local branch named DYC/comparison-before-drawer-20261201 at that commit. Preserve
+any uncommitted work before switching branches; switching alone does not discard
+local edits. Prefer a new checkout of the baseline when reviewing older source.
+
+Build and deployment
+--------------------
+Follow README.md for installation and startup. The FastAPI server on port 8000
+serves frontend/dist. The public demo tunnel forwards to that server, so replacing
+frontend/dist updates the website without changing the tunnel or public URL.
+
+To build a candidate without changing the running website, run from frontend/:
+  npm run build -- --outDir ../outputs/disclosure-release
+
+Before deployment, back up the existing frontend/dist outside that directory.
+Copy candidate assets into dist/assets first, retaining old hashed assets so
+existing browser sessions can finish loading their previous bundle. Replace
+index.html last using an atomic file replacement. Verify the public page and its
+referenced assets after deployment. Restoring the previous index.html switches
+back to the previous release while its hashed assets remain available. This
+frontend publication does not require restarting the API, resetting data, editing
+.env, or recreating the Cloudflare tunnel.
+
+Local review environment
+------------------------
+The implementation was reviewed at http://127.0.0.1:5174/ using an isolated API on
+port 8123 and its own database/source copies in outputs/disclosure-preview-data.
+These machine-local preview files and configurations are ignored and are not
+required for a normal installation. Follow README.md to create a fresh workspace.
+The private research model configuration is reused; sending a question manually
+can invoke that model. Automated UI tests mock research responses.
+
+Validation
+----------
+The browser suite covers pagination and filters, Classic view, empty/single-sided
+passages, long text, clipboard feedback, keyboard focus, filtered navigation,
+context handoff, request limits, and accessibility at 390/768/1280/1920 pixels.
+Existing tests verify original comparison behavior, source inspection, exact
+exports, assistant history/retry, market ranges, and data pages. Run the suite
+with npm run test:e2e after starting the API and Vite development server described
+in README.md. Use disposable local data for integration tests.
+
+No credentials, databases, preview snapshots, runtime logs, generated bundles,
+or screenshots belong in the Git submission.

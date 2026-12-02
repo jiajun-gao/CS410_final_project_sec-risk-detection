@@ -15,11 +15,13 @@ import {
   ShieldCheck,
   Square,
   Trash2,
+  X,
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { request } from './api';
 import { date, number, utcTime, type AgentReply } from './types';
+import type { DisclosureContext } from './DisclosureDiffDrawer';
 
 interface Message {
   id: string;
@@ -192,10 +194,14 @@ export function ResearchPage({
   active,
   company,
   onDataChanged,
+  disclosureContext,
+  onContextConsumed,
 }: {
   active: boolean;
   company: string;
   onDataChanged: () => void;
+  disclosureContext?: DisclosureContext | null;
+  onContextConsumed?: () => void;
 }) {
   const [conversations, setConversations] = useState<Conversation[]>(() => {
     const saved = readConversations();
@@ -203,6 +209,8 @@ export function ResearchPage({
   });
   const [selected, setSelected] = useState('');
   const [draft, setDraft] = useState('');
+  const [changeContext, setChangeContext] = useState<DisclosureContext | null>(null);
+  const receivedContext = useRef('');
   const [status, setStatus] = useState<{
     available: boolean;
     configured: boolean;
@@ -217,6 +225,33 @@ export function ResearchPage({
   const input = useRef<HTMLTextAreaElement>(null);
   const conversation = conversations.find((item) => item.id === selected) || conversations[0];
   const messages = conversation?.messages || [];
+  const contextQuestion =
+    'Explain the possible business implications of this disclosure change, citing the source passages and noting uncertainty.';
+  const outgoingQuery = [
+    draft.trim() || (changeContext ? contextQuestion : ''),
+    changeContext?.text,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  useEffect(() => {
+    if (!active || !disclosureContext || receivedContext.current === disclosureContext.id) return;
+    receivedContext.current = disclosureContext.id;
+    setChangeContext(disclosureContext);
+    onContextConsumed?.();
+  }, [active, disclosureContext, onContextConsumed]);
+  useEffect(() => {
+    if (!active || !changeContext) return;
+    const frame = requestAnimationFrame(() => {
+      input.current?.focus({ preventScroll: true });
+      input.current?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          ? 'instant'
+          : 'smooth',
+        block: 'center',
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [active, changeContext?.id]);
 
   useEffect(() => {
     try {
@@ -248,6 +283,7 @@ export function ResearchPage({
     setSelected(item.id);
     setDraft('');
     setError('');
+    setChangeContext(null);
     input.current?.focus();
   };
   const deleteConversation = (id: string) => {
@@ -268,7 +304,7 @@ export function ResearchPage({
     }
   };
   async function send() {
-    const query = draft.trim();
+    const query = outgoingQuery;
     if (!query || pending || !status?.available || query.length > 8000) return;
     const id = conversation.id;
     const userMessageId = crypto.randomUUID();
@@ -280,6 +316,7 @@ export function ResearchPage({
     setPending(id);
     setError('');
     setDraft('');
+    setChangeContext(null);
     setConversations((items) =>
       items.map((item) =>
         item.id === id
@@ -532,6 +569,25 @@ export function ResearchPage({
             )}
           </div>
           <div className="composer-area">
+            {changeContext && (
+              <div className="disclosure-context-chip">
+                <FileText size={15} />
+                <span title={changeContext.title}>Referenced change: {changeContext.title}</span>
+                <button
+                  className="icon-button"
+                  aria-label="Remove disclosure context"
+                  onClick={() => setChangeContext(null)}
+                >
+                  <X size={15} />
+                </button>
+              </div>
+            )}
+            {outgoingQuery.length > 8000 && (
+              <p className="notice warning" role="alert">
+                The question and disclosure context exceed 8,000 characters. Shorten your question
+                or remove the reference.
+              </p>
+            )}
             {error && (
               <div role="alert" className="notice error">
                 {error}
@@ -559,7 +615,11 @@ export function ResearchPage({
                 ref={input}
                 rows={2}
                 maxLength={8000}
-                placeholder={`Ask about ${company}'s disclosures…`}
+                placeholder={
+                  changeContext
+                    ? 'Ask about this change, or send to explore its possible implications…'
+                    : `Ask about ${company}'s disclosures…`
+                }
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -600,7 +660,9 @@ export function ResearchPage({
                       type="submit"
                       className="send-button"
                       aria-label="Send research question"
-                      disabled={!draft.trim() || !status?.available}
+                      disabled={
+                        !outgoingQuery.trim() || outgoingQuery.length > 8000 || !status?.available
+                      }
                     >
                       <ArrowUp size={19} />
                     </button>

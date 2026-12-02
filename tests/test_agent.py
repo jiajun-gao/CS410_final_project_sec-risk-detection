@@ -87,6 +87,15 @@ def test_live_tools_extract_store_compare_cite_and_reuse(monkeypatch, repo):
         research.refresh(saved)
     assert repo.filing("2025") == saved and repo.counts()["comparisons"] == 1
 
+    retired = Mock(side_effect=edgar_live.CompanyMatchError("The issuer is no longer listed."))
+    monkeypatch.setattr(edgar_live, "resolve_company", retired)
+    archived = research.compare_risk_factors("EX", "2024", "2025", method="tfidf")
+    assert archived["source"] == "sqlite" and archived["counts"] == again["counts"]
+    assert research.search_stored_changes(company["name"], changes.ADDITION, "tariffs") == hits
+    retired.assert_not_called()
+    with pytest.raises(edgar_live.CompanyMatchError):
+        research.compare_risk_factors("EX", old_filing_id="2024")
+
 
 def test_dispatch_rejects_undeclared_tools_and_arguments(repo):
     for name, args in [("execute_sql", {}), ("get_stock_price", {"ticker": "A", "url": "arbitrary"}),

@@ -90,3 +90,10 @@ def test_stored_research_uses_cik_when_multiple_issuers_reuse_a_ticker(monkeypat
     monkeypatch.setattr(edgar_live, "resolve_company", Mock(side_effect=edgar_live.CompanyMatchError("No match")))
     with pytest.raises(edgar_live.CompanyMatchError):
         research.sync_filings("Former issuer")
+    old, new = [f"annual-{issuer['cik']}" for issuer in issuers]
+    with pytest.raises(ValueError, match="Specify a CIK"):
+        research.search_stored_changes("SHARED")
+    with pytest.raises(ValueError, match="Specify a CIK"):
+        research.compare_risk_factors("SHARED", old, new)
+    with pytest.raises(ValueError, match="both belong"):
+        research.compare_risk_factors("Former issuer", old, new)

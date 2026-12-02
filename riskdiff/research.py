@@ -159,12 +159,16 @@ class Research:
             self.store_document(issuer, rec, raw)
         return source, documents.document_status(self.repo, fid)
 
+    def _company_for_stored_filings(self, query):
+        # Historical symbols and names may no longer exist in EDGAR's live directory.
+        return self.repo.resolve_stored(query) or self.resolve_company(query)
+
     def _check_research_filings(self, ticker, filing_ids):
         if not isinstance(filing_ids, list) or not 1 <= len(filing_ids) <= 10:
             raise ValueError("Select between 1 and 10 synchronized filings.")
         # A citation identifies a specific stored filing. Local lookups and
         # index upgrades should also work while EDGAR is unavailable.
-        company = self.repo.resolve_stored(ticker) or self.resolve_company(ticker)
+        company = self._company_for_stored_filings(ticker)
         for fid in filing_ids:
             filing = self.repo.filing(fid)
             if not filing or filing["cik"] != company["cik"]:
@@ -209,10 +213,10 @@ class Research:
 
     def compare_risk_factors(self, ticker, old_filing_id=None, new_filing_id=None,
                              method="embeddings", threshold=None):
-        company = self.resolve_company(ticker)
         warnings, sources = [], []
         if not old_filing_id or not new_filing_id:
-            fetched = self.fetch_company_10k_filings(company["cik"], 2)
+            fetched = self.fetch_company_10k_filings(ticker, 2)
+            company = fetched["company"]
             filings = fetched["filings"]
             if len(filings) < 2:
                 raise ValueError("Two annual 10-K filings are required to compare Item 1A.")
@@ -220,6 +224,8 @@ class Research:
             new_filing_id = new_filing_id or filings[0]["filing_id"]
             warnings.extend(fetched["warnings"])
             sources = [{k: f[k] for k in ("filing_id", "metadata_source", "document_source")} for f in filings]
+        else:
+            company = self._company_for_stored_filings(ticker)
         old, new = self.repo.filing(old_filing_id), self.repo.filing(new_filing_id)
         if not old or not new or any(f["cik"] != company["cik"] for f in (old, new)):
             raise ValueError("The selected filings must both belong to the resolved company.")
@@ -248,7 +254,7 @@ class Research:
                 "source": cache, "filing_sources": sources, "warnings": warnings}
 
     def search_stored_changes(self, ticker, label=None, keyword=None, limit=10):
-        company = self.resolve_company(ticker)
+        company = self._company_for_stored_filings(ticker)
         rows = self.repo.search_changes(company["cik"], label, keyword, limit)
         warnings = []
         ids = {row[key] for row in rows for key in ("old_filing_id", "new_filing_id")}

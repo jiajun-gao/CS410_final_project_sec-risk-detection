@@ -4,6 +4,8 @@ __pycache__/
 data/cache/
 data/manual/
 .env
+.env.*
+!.env.example
 outputs/
 _backup_before_redesign/
 frontend/node_modules/

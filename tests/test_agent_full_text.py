@@ -81,6 +81,50 @@ def test_multi_year_question_can_read_each_filing_and_return_its_answer(monkeypa
     assert [p["filing_id"] for p in result["passages"]] == ids
 
 
+def test_search_requires_successful_read_of_matching_filing_and_passage(monkeypatch):
+    target = {"filing_id": "EX_2024", "passage_id": "p1", "text": "Margin rose."}
+    other = {**target, "filing_id": "EX_2023"}
+    monkeypatch.setattr(Research, "search_filing_passages", Mock(return_value={"passages": [target]}))
+    monkeypatch.setattr(Research, "read_filing_passage", Mock(side_effect=[
+        ValueError("Unknown passage"), {"passages": [other]}, {"passages": [target]}]))
+    client = Mock()
+    client.responses.create.side_effect = [
+        tool_call("search_filing_passages", ticker="EX", filing_ids=["EX_2024"], query="margin"),
+        tool_call("read_filing_passage", ticker="EX", filing_id="EX_2024", passage_id="typo"),
+        tool_call("read_filing_passage", ticker="EX", filing_id="EX_2023", passage_id="p1"),
+        tool_call("read_filing_passage", ticker="EX", filing_id="EX_2024", passage_id="p1"),
+        SimpleNamespace(status="completed", output=[], output_text="FY2024 margin rose.")]
+    result = agent.run_agent("What changed?", Mock(), client=client, model="mock")
+
+    forced_read = {"type": "function", "name": "read_filing_passage"}
+    assert [c.kwargs["tool_choice"] for c in client.responses.create.call_args_list] == [
+        "required", forced_read, forced_read, forced_read, "auto"]
+    assert result["response"] == "FY2024 margin rose."
+    assert result["warnings"] == []
+    assert result["passages"] == [other, target]
+
+
+@pytest.mark.parametrize("premature_summary", [True, False])
+def test_unverified_search_cannot_supply_a_conclusion(monkeypatch, premature_summary):
+    hit = {"filing_id": "EX_2024", "passage_id": "p1", "text": "Margin rose."}
+    monkeypatch.setattr(Research, "search_filing_passages", Mock(return_value={"passages": [hit]}))
+    monkeypatch.setattr(Research, "read_filing_passage", Mock(side_effect=ValueError("Unknown passage")))
+    search = tool_call("search_filing_passages", ticker="EX", filing_ids=["EX_2024"], query="margin")
+    wrong = tool_call("read_filing_passage", ticker="EX", filing_id="EX_2024", passage_id="typo")
+    conclusion = "Margin rose, according to p1."
+    final = SimpleNamespace(status="completed", output=[], output_text=conclusion)
+    client = Mock()
+    client.responses.create.side_effect = [search, final] if premature_summary else [search] + [wrong] * 8
+
+    result = agent.run_agent("What changed?", Mock(), client=client, model="mock")
+
+    assert result["passages"] == []
+    assert result["response"] != conclusion
+    expected_diagnostic = "verifying" if premature_summary else "limit"
+    assert expected_diagnostic in result["response"]
+    assert any("no verified source passage" in warning for warning in result["warnings"])
+
+
 @pytest.mark.parametrize(("tool", "arguments"), [
     ("sync_filings", {"ticker": "EX", "count": 11}),
     ("sync_filings", {"ticker": "EX", "period_start": "last year"}),

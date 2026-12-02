@@ -220,12 +220,15 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
     research = Research(repo)
     trace, evidence, warnings, quotes = [], [], [], []
     read_passages = {}
+    pending_matches = []
     searched_filings = set()
     max_turns = 9
     turns = 0
-    tool_choice = "required"
     response = "The agent reached its tool-call limit. The completed tool results are shown below."
     while turns < max_turns:
+        tool_choice = "required" if turns == 0 else "auto"
+        if pending_matches:
+            tool_choice = {"type": "function", "name": "read_filing_passage"}
         turns += 1
         try:
             if provider == "deepseek":
@@ -241,9 +244,11 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
         replay, calls, summary = turn
         messages.extend(replay)
         if not calls:
-            response = summary or "The model returned no summary."
+            if pending_matches:
+                response = "The model ended its search before verifying a matching source passage."
+            else:
+                response = summary or "The model returned no summary."
             break
-        tool_choice = "auto"
         for call_id, name, arguments in calls:
             entry = {"tool": name}
             try:
@@ -262,12 +267,14 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
                     # multi-year investigation. Repeats do not expand the budget.
                     searched_filings.update(p["filing_id"] for p in result["passages"])
                     max_turns = 9 + 2 * (min(len(searched_filings), 10) - 1)
-                    # Require an exact reading before the model summarizes new preview matches.
-                    if not any((p["filing_id"], p["passage_id"]) in read_passages for p in result["passages"]):
-                        tool_choice = {"type": "function", "name": "read_filing_passage"}
+                    matches = {(p["filing_id"], p["passage_id"]) for p in result["passages"]}
+                    if matches.isdisjoint(read_passages):
+                        pending_matches.append(matches)
                 if name == "read_filing_passage":
                     for passage in result["passages"]:
-                        read_passages[passage["filing_id"], passage["passage_id"]] = passage
+                        key = (passage["filing_id"], passage["passage_id"])
+                        read_passages[key] = passage
+                        pending_matches = [matches for matches in pending_matches if key not in matches]
                 if result.get("filing_sources"):
                     entry["filings"] = result["filing_sources"]
                 if name == "get_stock_price":
@@ -285,12 +292,16 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
             except Exception:
                 result = {"error": "The research tool could not complete this operation."}
                 entry.update(result)
+            if name == "read_filing_passage" and pending_matches:
+                result["required_next_step"] = "Read an exact filing_id and passage_id from the outstanding search results."
             trace.append(entry)
             output = json.dumps(result, default=str, separators=(",", ":"))
             if provider == "deepseek":
                 messages.append({"role": "tool", "tool_call_id": call_id, "content": output})
             else:
                 messages.append({"type": "function_call_output", "call_id": call_id, "output": output})
+    if pending_matches:
+        warnings.append("At least one full-text search has no verified source passage.")
     try:
         repo.log_agent(query, trace, response)
     except SQLAlchemyError:

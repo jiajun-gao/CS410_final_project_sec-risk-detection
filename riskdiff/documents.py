@@ -102,8 +102,7 @@ def _section_blocks(blocks, form):
             headings.append((index, text, False))
             continue
         without_page = _TOC_PAGE.sub("", text)
-        section = _heading(without_page, annual)
-        if without_page != text and section:
+        if without_page != text and (section := _heading(without_page, annual)):
             # Contents rows and running page headers can repeat real Item titles.
             headings.append((index, section, True))
         elif section := _heading(text, annual):
@@ -176,10 +175,6 @@ def document_status(repo, fid: str, *, upgrade: bool = False) -> str:
         return "unavailable"
     archive_document(repo, {"filing_id": fid, "form": previous.form}, gzip.decompress(previous.raw_gzip))
     return document_status(repo, fid)
-
-
-def has_document(repo, fid: str) -> bool:
-    return document_status(repo, fid, upgrade=True) != "unavailable"
 
 
 def archive_document(repo, filing, raw: bytes, *, blocks=None, connection=None) -> None:

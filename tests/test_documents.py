@@ -34,7 +34,6 @@ def test_archive_and_read_outside_risk_section(repo):
     fid = record["filing_id"]
     assert documents.document_status(repo, fid) == "unavailable"
     documents.archive_document(repo, record, SAMPLE)
-    assert documents.has_document(repo, fid)
     assert documents.document_status(repo, fid) == "indexed"
     assert repo.extraction(fid)[1] == []
     with repo.engine.connect() as conn:
@@ -63,19 +62,17 @@ def test_empty_archive_and_upgrade_from_original(repo):
     record = store_metadata(repo, raw)
     fid = record["filing_id"]
     documents.archive_document(repo, record, raw)
-    assert documents.has_document(repo, fid)
     assert documents.document_status(repo, fid) == "archived"
     with repo.engine.begin() as conn:
         conn.execute(db.filing_documents.update().values(index_version=0))
     assert documents.document_status(repo, fid, upgrade=True) == "archived"
     assert documents.search_passages(repo, [fid], "filing") == []
     record = store_metadata(repo, SAMPLE, record)
-    assert not documents.has_document(repo, fid)
+    assert documents.document_status(repo, fid, upgrade=True) == "unavailable"
     documents.archive_document(repo, record, SAMPLE)
     with repo.engine.begin() as conn:
         conn.execute(db.filing_documents.update().values(index_version=0))
-    assert documents.has_document(repo, fid)
-    assert documents.document_status(repo, fid) == "indexed"
+    assert documents.document_status(repo, fid, upgrade=True) == "indexed"
 
 
 def test_scope_and_refresh_do_not_mix_sources(repo):
@@ -84,7 +81,7 @@ def test_scope_and_refresh_do_not_mix_sources(repo):
     documents.archive_document(repo, first, SAMPLE)
     with pytest.raises(ValueError, match="hash"):
         documents.archive_document(repo, second, SAMPLE)
-    assert not documents.has_document(repo, second["filing_id"])
+    assert documents.document_status(repo, second["filing_id"]) == "unavailable"
     scoped = documents.search_passages(repo, [first["filing_id"]], "Item 1")
     assert [s["section"] for s in scoped] == ["Item 1. Business"]
     assert documents.search_passages(repo, [first["filing_id"]], "Item 1A silicon") == []

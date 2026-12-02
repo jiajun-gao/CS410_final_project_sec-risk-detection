@@ -113,3 +113,31 @@ def test_custom_report_headings_and_cross_reference_table(repo):
     assert documents.search_passages(repo, ids, "lithography")[0]["section"] == "Our Business"
     assert documents.search_passages(repo, ids, "amortization")[0]["section"] == "Financial Statements and Supplemental Details"
     assert documents.search_passages(repo, ids, "descriptions")[0]["section"] == "Form 10-K Cross-Reference Index"
+
+
+def test_numbered_items_keep_nested_headings_and_split_titles():
+    raw = b"""<body><p>Item 1. Business 4-9</p><p>Item 7. Management's Discussion and Analysis 31-39</p>
+    <h2>Item 1.</h2><h2><b>Business</b></h2><h3><b>Other Information</b></h3>
+    <p>Competition in retail.</p>
+    <h2>Item 7.</h2><h2><b>Management's Discussion and Analysis</b></h2>
+    <h3><i>Risk Factors</i></h3><p>Changes in operating results.</p>
+    <h2>Item 8. Financial Statements</h2><h3><b>Legal Proceedings</b></h3>
+    <p>A contingency is included in the financial statements.</p>
+    <h2>Item 15. Exhibits</h2><h2><b>Financial Section</b></h2>
+    <p>Supplemental report text.</p></body>"""
+    sections = documents._section_blocks(documents.extract.html_to_blocks(raw), "10-K")
+    blocks = {text: section for section, text in sections}
+    assert blocks["Competition in retail."] == "Item 1. Business"
+    assert blocks["Changes in operating results."].startswith("Item 7.")
+    assert blocks["A contingency is included in the financial statements."].startswith("Item 8.")
+    assert blocks["Legal Proceedings"].startswith("Item 8.")
+    assert blocks["Supplemental report text."] == "Financial Section"
+
+
+def test_unnumbered_report_ignores_page_ranges_in_numbered_contents():
+    raw = b"""<body><p>Item 1. Business 4-9</p><p>Item 7. Management's Discussion and Analysis 31-39</p>
+    <h2><b>Our Business</b></h2><p>Chip production.</p>
+    <h2><b>Management's Discussion and Analysis</b></h2><p>Net sales grew.</p></body>"""
+    chunks = list(documents._chunks(documents.extract.html_to_blocks(raw), "10-K"))
+    assert [(s.split(".")[0], t) for s, t in chunks] == [
+        ("Our Business", "Chip production."), ("Item 7", "Net sales grew.")]

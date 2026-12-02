@@ -147,6 +147,14 @@ def _filing(row):
     return item
 
 
+def _issuer_key(value):
+    """Use the SEC identity for a numeric CIK; symbols can be shared over time."""
+    query = str(value).strip()
+    if query.isascii() and query.isdigit():
+        return companies.c.cik == query.zfill(10)
+    return companies.c.ticker == query.upper()
+
+
 def _upsert(conn, table, values, keys):
     """Native upsert, with conflict keys composed exclusively from schema columns."""
     if conn.dialect.name == "sqlite":
@@ -190,16 +198,19 @@ class Repository:
 
     def resolve_stored(self, query):
         q = str(query).strip()
-        conditions = [companies.c.ticker == q.upper(), sa.func.lower(companies.c.name) == q.lower()]
-        if q.isascii() and q.isdigit():
-            conditions.append(companies.c.cik == q.zfill(10))
-        stmt = sa.select(companies.c.cik, companies.c.ticker, companies.c.name).where(sa.or_(*conditions))
+        condition = _issuer_key(q)
+        if not (q.isascii() and q.isdigit()):
+            condition = sa.or_(condition, sa.func.lower(companies.c.name) == q.lower())
+        stmt = sa.select(companies.c.cik, companies.c.ticker, companies.c.name).where(condition)
         with self.engine.connect() as conn:
-            row = conn.execute(stmt.order_by(companies.c.cik)).mappings().first()
-            return dict(row) if row else None
+            matches = conn.execute(stmt.order_by(companies.c.cik).limit(5)).mappings().all()
+        if len(matches) > 1:
+            choices = ", ".join(f"{r['name']} ({r['cik']})" for r in matches)
+            raise ValueError(f"Several stored issuers matched {q!r}. Specify a CIK: {choices}.")
+        return dict(matches[0]) if matches else None
 
     def filings(self, ticker):
-        stmt = _filing_select.where(companies.c.ticker == ticker.upper()).order_by(
+        stmt = _filing_select.where(_issuer_key(ticker)).order_by(
             filings.c.filing_date.desc(), filings.c.accession_number.desc())
         with self.engine.connect() as conn:
             return [_filing(r) for r in conn.execute(stmt).mappings()]
@@ -335,7 +346,7 @@ class Repository:
             fields.extend(col.label(side + "_" + key) for key, col in (
                 ("paragraph_id", p.c.id), ("text", p.c.text), ("filing_id", f.c.filing_id),
                 ("filing_date", f.c.filing_date), ("source_url", f.c.source_url)))
-        stmt = sa.select(*fields).select_from(rel).where(companies.c.ticker == ticker.upper())
+        stmt = sa.select(*fields).select_from(rel).where(_issuer_key(ticker))
         if label:
             stmt = stmt.where(change_rows.c.label == label)
         if keyword:

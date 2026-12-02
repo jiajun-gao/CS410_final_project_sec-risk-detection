@@ -22,12 +22,21 @@ class Research:
         self.repo = repo
 
     def resolve_company(self, query: str):
-        known = self.repo.resolve_stored(query)
-        if known:
-            return {**known, "metadata_source": self.repo.backend}
+        query = query.strip()
+        if query.isascii() and query.isdigit():
+            known = self.repo.resolve_stored(query)
+            if known:
+                return {**known, "metadata_source": self.repo.backend}
         try:
             return edgar_live.resolve_company(query)
+        except edgar_live.CompanyMatchError:
+            # An old symbol or company name may now identify a different issuer.
+            # Let EDGAR's definitive miss or ambiguity reach the caller.
+            raise
         except edgar_live.EdgarError:
+            known = self.repo.resolve_stored(query)
+            if known:
+                return {**known, "metadata_source": self.repo.backend}
             for ticker, entry in config.COMPANIES.items():
                 if query.strip().casefold() in {ticker.casefold(), entry["name"].casefold(), entry["cik"]}:
                     return {**entry, "ticker": ticker, "metadata_source": "bundled SEC filing"}
@@ -66,7 +75,7 @@ class Research:
         try:
             records = edgar_live.list_filings(company, count=count)
         except edgar_live.EdgarError as exc:
-            records = self.repo.filings(issuer["ticker"])[:count]
+            records = self.repo.filings(issuer["cik"])[:count]
             if not records:
                 raise
             warnings.append(f"EDGAR could not confirm the latest filings. Showing stored filings. {exc}")
@@ -100,10 +109,10 @@ class Research:
         warnings, checked_at = [], None
         try:
             records = edgar_live.list_filings(company, count, refresh, period_start=period_start, period_end=period_end)
-            if refresh or (records and all(r["metadata_source"] == "EDGAR" for r in records)):
+            if refresh:
                 checked_at = datetime.now(timezone.utc).isoformat()
         except edgar_live.EdgarError as exc:
-            local = {**bundled, **{r["accession_number"]: r for r in self.repo.filings(issuer["ticker"])}}
+            local = {**bundled, **{r["accession_number"]: r for r in self.repo.filings(issuer["cik"])}}
             if not local:
                 raise
             records = sorted((r for r in local.values() if r["form"] == "10-K" and
@@ -153,12 +162,14 @@ class Research:
     def _check_research_filings(self, ticker, filing_ids):
         if not isinstance(filing_ids, list) or not 1 <= len(filing_ids) <= 10:
             raise ValueError("Select between 1 and 10 synchronized filings.")
-        company = self.resolve_company(ticker)
+        # A citation identifies a specific stored filing. Local lookups and
+        # index upgrades should also work while EDGAR is unavailable.
+        company = self.repo.resolve_stored(ticker) or self.resolve_company(ticker)
         for fid in filing_ids:
             filing = self.repo.filing(fid)
             if not filing or filing["cik"] != company["cik"]:
                 raise ValueError("Each selected filing must belong to the requested company.")
-            if documents.document_status(self.repo, fid) != "indexed":
+            if not documents.has_document(self.repo, fid) or documents.document_status(self.repo, fid) != "indexed":
                 raise ValueError(f"Synchronize the full text of {fid} before reading it.")
 
     def search_filing_passages(self, ticker, query, filing_ids, limit=8):
@@ -201,7 +212,7 @@ class Research:
         company = self.resolve_company(ticker)
         warnings, sources = [], []
         if not old_filing_id or not new_filing_id:
-            fetched = self.fetch_company_10k_filings(company["ticker"], 2)
+            fetched = self.fetch_company_10k_filings(company["cik"], 2)
             filings = fetched["filings"]
             if len(filings) < 2:
                 raise ValueError("Two annual 10-K filings are required to compare Item 1A.")
@@ -238,8 +249,7 @@ class Research:
 
     def search_stored_changes(self, ticker, label=None, keyword=None, limit=10):
         company = self.resolve_company(ticker)
-        issuer = self.repo.resolve_stored(company["cik"]) or company
-        rows = self.repo.search_changes(issuer["ticker"], label, keyword, limit)
+        rows = self.repo.search_changes(company["cik"], label, keyword, limit)
         warnings = []
         ids = {row[key] for row in rows for key in ("old_filing_id", "new_filing_id")}
         for fid in sorted(ids):

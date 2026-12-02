@@ -29,6 +29,33 @@ Credentials remain in private `.env`; the browser does not receive them. Visitor
 share the repository and can use research and source-management operations. This
 public demo has no login or per-user database isolation.
 
+## Update an existing Windows host
+
+From the checkout used by the running API, switch to the reviewed branch and
+rebuild the frontend with `npm --prefix frontend run build`. Run
+`npm --prefix frontend ci` first if frontend dependencies are missing. The
+full-text feature uses the existing Python and frontend dependencies.
+
+Keep the host's existing `.env` and database. Live retrieval uses
+`SEC_USER_AGENT` with a real contact email; chat also uses `LLM_API_KEY` and
+`LLM_MODEL`. On startup the app creates `filing_documents` and `filing_passages`.
+On a MySQL host where the app cannot create tables, an administrator can apply
+the missing table definitions from `sql/schema.sql`. Older filings acquire their
+full-text index on demand.
+
+Stop the old API process, then use its original launch mode from the repository root:
+
+| Existing database | Restart command |
+| --- | --- |
+| SQLite or MySQL selected in `.env` | `.\.venv\Scripts\python.exe -m uvicorn riskdiff.api:app --host 127.0.0.1 --port 8000` |
+| Prepared demo under `data/cache/demo/current` | `.\.venv\Scripts\python.exe -m riskdiff.demo serve --port 8000` |
+
+The demo `serve` command reopens its current data. The separate reset script
+restores the original snapshot. An existing tunnel can stay connected to port
+8000 during the API restart. Check `/api/health` for the expected database and
+`/api/agent/status` for `available: true`, then open the Research assistant and
+ask a company question to verify live retrieval and citations.
+
 ## Start on Windows
 
 From the repository root, start FastAPI and keep it running:

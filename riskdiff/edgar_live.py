@@ -32,6 +32,10 @@ class EdgarError(RuntimeError):
     """A lookup, network or SEC response error suitable for display."""
 
 
+class CompanyMatchError(EdgarError):
+    """The SEC directory was readable but could not identify a unique issuer."""
+
+
 def _get(url: str) -> requests.Response:
     global _last_request
     user_agent = os.getenv("SEC_USER_AGENT", "").strip()
@@ -133,11 +137,11 @@ def resolve_company(query: str) -> dict:
         candidates.setdefault(score, []).append({"ticker": ticker, "name": title, "cik": cik,
                                                  "metadata_source": source})
     if not candidates:
-        raise EdgarError(f"No SEC-listed company matched {query!r}. Try its ticker or official name.")
+        raise CompanyMatchError(f"No SEC-listed company matched {query!r}. Try its official name or stored CIK.")
     matches = candidates[min(candidates)]
     if len({record["cik"] for record in matches}) > 1:
         choices = ", ".join(f"{rec['ticker']} ({rec['name']})" for rec in matches[:5])
-        raise EdgarError(f"Several companies matched {query!r}. Choose a ticker: {choices}.")
+        raise CompanyMatchError(f"Several companies matched {query!r}. Choose a ticker: {choices}.")
     # SEC sometimes lists multiple share classes for the same company.
     return matches[0]
 

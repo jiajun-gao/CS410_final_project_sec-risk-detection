@@ -61,12 +61,17 @@ SCHEMAS = {t["name"]: t["parameters"] for t in TOOLS}
 
 INSTRUCTIONS = """Help users investigate companies using SEC disclosures. Answer in the user's language.
 Use the company identified in the current question; resolve a company name or symbol with resolve_company.
-Ask which company the user means if its identity is ambiguous. Use the supplied tools for facts.
+For filing tools, pass the resolved CIK in the ticker argument to keep the same issuer throughout the
+investigation. For market quotes use its trading symbol. Ask which company the user means if its
+identity is ambiguous. Use the supplied tools for facts.
 
 For general research (business, customers, operations, MD&A or financial disclosures), call sync_filings
-for the resolved ticker. For latest information, refresh the list and select the most recent 10-K.
-For a particular fiscal period, set period_start and period_end to bound fiscal_period_end; for multiple
-years request enough filings. Use only the returned periods/IDs and document_status=indexed for research.
+for the resolved company. For latest information, refresh the list and select the most recent 10-K.
+For an explicit period-end date range, pass its bounds to sync_filings. When the user gives a fiscal
+year label, verify the issuer's year and closing date using the report. A retailer's FY2024, for example,
+can end in early 2025. If its fiscal calendar is unknown, retrieve candidate filings covering both
+year-end conventions and read the company's explanation before choosing. State any remaining uncertainty.
+Use only the returned periods/IDs and document_status=indexed for full-text research.
 If the user refers to specific previously identified filing IDs, you can search or reread them directly.
 Search with search_filing_passages scoped to those IDs. Use concise English filing terms even when
 the question is in Chinese or another language. Try synonyms or search each filing if needed.
@@ -152,9 +157,13 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
     research = Research(repo)
     trace, evidence, warnings, quotes = [], [], [], []
     read_passages = {}
+    searched_filings = set()
+    max_turns = 9
+    turns = 0
     tool_choice = "required"
     response = "The agent reached its tool-call limit. The completed tool results are shown below."
-    for _ in range(9):
+    while turns < max_turns:
+        turns += 1
         try:
             answer = client.responses.create(
                 model=model, instructions=INSTRUCTIONS, input=list(messages), tools=TOOLS,
@@ -192,6 +201,10 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
                 if name == "sync_filings":
                     entry["edgar_checked_at"] = result.get("edgar_checked_at")
                 if name == "search_filing_passages" and result["passages"]:
+                    # Allow one search and one reading per additional filing in a
+                    # multi-year investigation. Repeats do not expand the budget.
+                    searched_filings.update(p["filing_id"] for p in result["passages"])
+                    max_turns = 9 + 2 * (min(len(searched_filings), 10) - 1)
                     # Require an exact reading before the model summarizes new preview matches.
                     if not any((p["filing_id"], p["passage_id"]) in read_passages for p in result["passages"]):
                         tool_choice = {"type": "function", "name": "read_filing_passage"}

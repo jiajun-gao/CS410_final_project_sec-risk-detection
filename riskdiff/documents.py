@@ -13,10 +13,10 @@ import sqlalchemy as sa
 from . import db, extract
 
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2
 PASSAGE_CHARS = 1450
 _ITEM = re.compile(r"^(?:part\s+(?:iii|ii|iv|i)\b[\s.:—–-]*)?item\s*(\d{1,2}\s*[a-c]?)\b[\s.:—–-]*(.*)$", re.I)
-_TOC_PAGE = re.compile(r"(?:\s+|\.{2,})\d{1,3}\s*$")
+_TOC_PAGE = re.compile(r"(?:\s+|\.{2,})\d{1,3}(?:\s*[-–—]\s*\d{1,3})?\s*$")
 _ANNUAL = {
     "1": "Business", "1A": "Risk Factors", "1B": "Unresolved Staff Comments",
     "1C": "Cybersecurity", "2": "Properties", "3": "Legal Proceedings",
@@ -50,6 +50,12 @@ _TITLE_ITEMS.update({
 _CUSTOM_TITLES = {"our business", "our strategy", "other key information",
                   "financial statements and supplemental details", "forward looking statements",
                   "form 10 k cross reference index", "signatures"}
+# Some issuers append a financial section after the numbered Items. Retain the
+# printed headings there without assigning the supplemental material an Item.
+_FINANCIAL_TITLES = {"financial section", "audited financial statements",
+                     "consolidated financial statements", "notes to consolidated financial statements",
+                     "management s discussion and analysis",
+                     "management s discussion and analysis of financial condition and results of operations"}
 
 
 def _heading(text, annual):
@@ -81,16 +87,19 @@ def _section_blocks(blocks, form):
     lines = [b.text.strip() for b in body]
     headings = []
     in_cross_references = False
-    numbered_sections = False
+    active_item = None
     for index, text in enumerate(lines):
         title = _title_key(text)
         styled_heading = extract.is_heading(body[index])
         boundary = title in {"form 10 k cross reference index", "signatures"}
-        if title in _CUSTOM_TITLES and styled_heading and (boundary or not numbered_sections):
+        if title in _CUSTOM_TITLES and styled_heading and (boundary or active_item is None):
             in_cross_references = title == "form 10 k cross reference index"
             headings.append((index, text, False))
             continue
         if in_cross_references:
+            continue
+        if active_item in {"15", "16"} and styled_heading and title in _FINANCIAL_TITLES:
+            headings.append((index, text, False))
             continue
         without_page = _TOC_PAGE.sub("", text)
         section = _heading(without_page, annual)
@@ -98,9 +107,14 @@ def _section_blocks(blocks, form):
             # Contents rows and running page headers can repeat real Item titles.
             headings.append((index, section, True))
         elif section := _heading(text, annual):
-            if _ITEM.match(text) or styled_heading:
+            numbered = _ITEM.match(text)
+            if numbered:
+                active_item = numbered[1].replace(" ", "").upper()
                 headings.append((index, section, False))
-                numbered_sections = numbered_sections or bool(_ITEM.match(text))
+            elif styled_heading and active_item is None:
+                # "Legal Proceedings" inside a numbered Item 8 is a subheading,
+                # while the same title may open a section in an unnumbered report.
+                headings.append((index, section, False))
 
     # A plain-text TOC can contain the same headings, without page references.
     # A duplicate followed immediately by another heading has no section body.

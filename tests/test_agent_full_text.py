@@ -59,6 +59,28 @@ def test_general_research_returns_only_opened_source_passages(monkeypatch):
     assert outputs[3]["passages"][0] == passage
 
 
+def test_multi_year_question_can_read_each_filing_and_return_its_answer(monkeypatch):
+    ids = [f"EX_{year}" for year in range(2021, 2025)]
+    passages = {fid: {"filing_id": fid, "passage_id": "p1", "text": "Operating margin improved."}
+                for fid in ids}
+    monkeypatch.setattr(Research, "sync_filings", lambda self, **kw: {
+        "filings": [{"filing_id": fid, "document_status": "indexed"} for fid in ids], "warnings": []})
+    monkeypatch.setattr(Research, "search_filing_passages", lambda self, filing_ids, **kw: {
+        "passages": [passages[filing_ids[0]]], "warnings": []})
+    monkeypatch.setattr(Research, "read_filing_passage", lambda self, filing_id, **kw: {
+        "passages": [passages[filing_id]], "warnings": []})
+    calls = [tool_call("sync_filings", ticker="EX", count=4)]
+    for fid in ids:
+        calls.append(tool_call("search_filing_passages", ticker="EX", filing_ids=[fid], query="operating margin"))
+        calls.append(tool_call("read_filing_passage", ticker="EX", filing_id=fid, passage_id="p1"))
+    calls.append(SimpleNamespace(status="completed", output=[], output_text="Four annual reports reviewed."))
+    client = Mock()
+    client.responses.create.side_effect = calls
+    result = agent.run_agent("Compare four years of margins", Mock(), client=client, model="mock")
+    assert result["response"] == "Four annual reports reviewed."
+    assert [p["filing_id"] for p in result["passages"]] == ids
+
+
 @pytest.mark.parametrize(("tool", "arguments"), [
     ("sync_filings", {"ticker": "EX", "count": 11}),
     ("sync_filings", {"ticker": "EX", "period_start": "last year"}),

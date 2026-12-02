@@ -1,4 +1,4 @@
-"""OpenAI Responses agent for evidence-linked disclosure research."""
+"""Tool-calling agent for evidence-linked disclosure research."""
 from __future__ import annotations
 
 import json
@@ -135,20 +135,83 @@ def _model_payload(name, result):
     return result
 
 
-def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_effort=None):
+_PROVIDERS = {"openai": ("gpt-6-luna", "LLM_API_KEY"), "deepseek": ("deepseek-flash", "DEEPSEEK_API_KEY")}
+
+
+def provider_settings(provider=None):
+    """Public status fields shared by the API and the research agent."""
+    provider = (provider or os.getenv("LLM_PROVIDER") or "openai").strip().lower()
+    if provider not in _PROVIDERS:
+        raise ValueError("Set LLM_PROVIDER to openai or deepseek.")
+    default_model, key_variable = _PROVIDERS[provider]
+    return {"provider": provider, "model": os.getenv("LLM_MODEL", "").strip() or default_model,
+            "configured": bool(os.getenv(key_variable, "").strip())}
+
+
+def _openai_turn(client, model, messages, tool_choice, reasoning_options):
+    answer = client.responses.create(
+        model=model, instructions=INSTRUCTIONS, input=list(messages), tools=TOOLS,
+        tool_choice=tool_choice, parallel_tool_calls=False,
+        store=False, include=["reasoning.encrypted_content"], **reasoning_options,
+    )
+    if answer.status != "completed":
+        return None
+    # Responses replays the original output items, including encrypted reasoning.
+    calls = [(item.call_id, item.name, item.arguments) for item in answer.output if item.type == "function_call"]
+    refusals = [part.refusal for item in answer.output if item.type == "message"
+                for part in item.content if part.type == "refusal"]
+    return answer.output, calls, answer.output_text or "\n".join(refusals)
+
+
+def _deepseek_turn(client, model, messages, tool_choice):
+    tools = [{"type": "function", "function": {k: tool[k] for k in ("name", "description", "parameters")}}
+             for tool in TOOLS]
+    if isinstance(tool_choice, dict):
+        tool_choice = {"type": "function", "function": {"name": tool_choice["name"]}}
+    answer = client.chat.completions.create(
+        model=model, messages=[{"role": "system", "content": INSTRUCTIONS}, *messages],
+        tools=tools, tool_choice=tool_choice, extra_body={"thinking": {"type": "disabled"}},
+    )
+    if not answer.choices:
+        return None
+    choice = answer.choices[0]
+    message = choice.message
+    if choice.finish_reason == "stop" and not message.tool_calls:
+        return [], [], message.content or getattr(message, "refusal", None)
+    if choice.finish_reason != "tool_calls" or not message.tool_calls:
+        return None
+    if any(call.type != "function" or not getattr(call, "function", None) for call in message.tool_calls):
+        return None
+    calls = [(call.id, call.function.name, call.function.arguments) for call in message.tool_calls]
+    if any(not call_id or not name or not isinstance(arguments, str) for call_id, name, arguments in calls):
+        return None
+    replay = {"role": "assistant", "content": message.content, "tool_calls": [
+        {"id": call_id, "type": "function", "function": {"name": name, "arguments": arguments}}
+        for call_id, name, arguments in calls]}
+    return [replay], calls, None
+
+
+def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_effort=None, provider=None):
     query = query.strip()
     if not query or len(query) > 8000:
         raise ValueError("Enter a research question of up to 8,000 characters.")
-    model = model or os.getenv("LLM_MODEL", "gpt-6-luna")
-    if not model or (client is None and not os.getenv("LLM_API_KEY")):
-        raise ValueError("Set LLM_API_KEY and LLM_MODEL in .env to enable the OpenAI agent.")
-    effort = reasoning_effort if reasoning_effort is not None else os.getenv("LLM_REASONING_EFFORT", "medium")
-    if effort not in {"none", "minimal", "low", "medium", "high", "xhigh", "max", "omit"}:
-        raise ValueError("Set LLM_REASONING_EFFORT to a supported effort (for example, medium or low), "
-                         "or omit for models without reasoning support.")
-    reasoning_options = {} if effort == "omit" else {"reasoning": {"effort": effort}}
+    settings = provider_settings(provider)
+    provider, model = settings["provider"], model or settings["model"]
+    key_variable = _PROVIDERS[provider][1]
+    provider_name = "DeepSeek" if provider == "deepseek" else "OpenAI"
+    if not model or (client is None and not settings["configured"]):
+        raise ValueError(f"Set {key_variable} and LLM_MODEL in .env to enable the {provider_name} agent.")
+    reasoning_options = {}
+    if provider == "openai":
+        effort = reasoning_effort if reasoning_effort is not None else os.getenv("LLM_REASONING_EFFORT", "medium")
+        if effort not in {"none", "minimal", "low", "medium", "high", "xhigh", "max", "omit"}:
+            raise ValueError("Set LLM_REASONING_EFFORT to a supported effort (for example, medium or low), "
+                             "or omit for models without reasoning support.")
+        if effort != "omit":
+            reasoning_options["reasoning"] = {"effort": effort}
     if client is None:
-        client = OpenAI(api_key=os.environ["LLM_API_KEY"], timeout=60, max_retries=1)
+        endpoint = {"base_url": "https://api.deepseek.com"} if provider == "deepseek" else {}
+        client = OpenAI(api_key=os.environ[key_variable].strip(), timeout=60, max_retries=1, **endpoint)
     messages = []
     for entry in (history or [])[-8:]:
         if entry["role"] in ("user", "assistant"):
@@ -165,32 +228,26 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
     while turns < max_turns:
         turns += 1
         try:
-            answer = client.responses.create(
-                model=model, instructions=INSTRUCTIONS, input=list(messages), tools=TOOLS,
-                tool_choice=tool_choice, parallel_tool_calls=False,
-                store=False, include=["reasoning.encrypted_content"], **reasoning_options,
-            )
+            if provider == "deepseek":
+                turn = _deepseek_turn(client, model, messages, tool_choice)
+            else:
+                turn = _openai_turn(client, model, messages, tool_choice, reasoning_options)
         except OpenAIError as exc:
-            response = f"OpenAI could not complete the request ({type(exc).__name__}). Check the model, credentials and service availability."
+            response = f"{provider_name} could not complete the request ({type(exc).__name__}). Check the model, credentials and service availability."
             break
-        if answer.status != "completed":
-            response = "OpenAI did not complete the response. Try a shorter question or a lower reasoning effort."
+        if turn is None:
+            response = f"{provider_name} did not complete the response. Try a shorter question."
             break
-        # Replay all output items, including encrypted reasoning, before tool results.
-        # This preserves reasoning across calls without storing responses at OpenAI.
-        messages.extend(answer.output)
-        calls = [item for item in answer.output if item.type == "function_call"]
+        replay, calls, summary = turn
+        messages.extend(replay)
         if not calls:
-            refusals = [part.refusal for item in answer.output if item.type == "message"
-                        for part in item.content if part.type == "refusal"]
-            response = answer.output_text or "\n".join(refusals) or "The model returned no summary."
+            response = summary or "The model returned no summary."
             break
         tool_choice = "auto"
-        for call in calls:
-            name = call.name
+        for call_id, name, arguments in calls:
             entry = {"tool": name}
             try:
-                args = json.loads(call.arguments)
+                args = json.loads(arguments)
                 result = _model_payload(name, dispatch(name, args, research))
                 entry["arguments"] = args
                 entry["source"] = result.get("cache") or result.get("source") or result.get("metadata_source")
@@ -229,8 +286,11 @@ def run_agent(query, repo, history=None, *, client=None, model=None, reasoning_e
                 result = {"error": "The research tool could not complete this operation."}
                 entry.update(result)
             trace.append(entry)
-            messages.append({"type": "function_call_output", "call_id": call.call_id,
-                             "output": json.dumps(result, default=str, separators=(",", ":"))})
+            output = json.dumps(result, default=str, separators=(",", ":"))
+            if provider == "deepseek":
+                messages.append({"role": "tool", "tool_call_id": call_id, "content": output})
+            else:
+                messages.append({"type": "function_call_output", "call_id": call_id, "output": output})
     try:
         repo.log_agent(query, trace, response)
     except SQLAlchemyError:

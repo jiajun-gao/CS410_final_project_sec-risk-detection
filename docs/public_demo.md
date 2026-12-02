@@ -36,9 +36,11 @@ rebuild the frontend with `npm --prefix frontend run build`. Run
 `npm --prefix frontend ci` first if frontend dependencies are missing. The
 full-text feature uses the existing Python and frontend dependencies.
 
-Keep the host's existing `.env` and database. Live retrieval uses
-`SEC_USER_AGENT` with a real contact email; chat also uses `LLM_API_KEY` and
-`LLM_MODEL`. On startup the app creates `filing_documents` and `filing_passages`.
+Keep the host's existing `.env` and database. Set `SEC_USER_AGENT` to the project
+name and a real contact email for live retrieval. For OpenAI chat, use
+`LLM_API_KEY` and `LLM_MODEL`. For DeepSeek chat, set `LLM_PROVIDER=deepseek`,
+`LLM_MODEL=deepseek-flash` and `DEEPSEEK_API_KEY`. On startup the app creates
+`filing_documents` and `filing_passages`.
 On a MySQL host where the app cannot create tables, an administrator can apply
 the missing table definitions from `sql/schema.sql`. Older filings acquire their
 full-text index on demand.

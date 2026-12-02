@@ -12,7 +12,6 @@ from hashlib import sha256
 from html.parser import HTMLParser
 import json
 import logging
-import os
 from threading import RLock
 from typing import Literal
 from urllib.parse import urlparse
@@ -196,10 +195,11 @@ def create_app(repository_factory=db.default_repository):
 
     @application.get("/api/agent/status")
     def agent_status():
-        configured = bool(os.getenv("LLM_API_KEY"))
-        return {"available": configured and repo() is not None,
-                "configured": configured, "database": repo().backend if repo() is not None else None,
-                "model": os.getenv("LLM_MODEL", "gpt-6-luna")}
+        from .agent import provider_settings
+        settings = provider_settings()
+        database = repo()
+        return {**settings, "available": settings["configured"] and database is not None,
+                "database": database.backend if database is not None else None}
 
     @application.post("/api/agent/messages")
     def agent_message(payload: AgentRequest):

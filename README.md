@@ -59,7 +59,7 @@ Yingcheng Deng (data collection, preprocessing, backend and evaluation workflow)
 | Compute | CPU only; no GPU required |
 | Network | To install dependencies and download MiniLM on first use |
 | SEC access | A real contact email in `SEC_USER_AGENT`, only for live EDGAR lookups and downloads |
-| Optional | MySQL 8 or SQLite for the database views; an OpenAI API key for the research agent |
+| Optional | MySQL 8 or SQLite for the database views, an OpenAI or DeepSeek API key for the research agent |
 
 The bundled filings work offline once dependencies are installed. TF-IDF and literal
 comparison need no model download.
@@ -106,9 +106,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON riskdiff.* TO
 
 Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` in `.env`. The application creates missing tables on connection, including the filing archive and passage index. Administrators can also create them with [sql/schema.sql](sql/schema.sql). For local SQLite, set `RISKDIFF_DATABASE_URL=sqlite:///data/cache/riskdiff.sqlite3` and launch from the repository root. SQLite uses the same repository and query paths. If the configured database is unreachable, the bundled Explorer still works and the status view offers connection guidance.
 
-Set `SEC_USER_AGENT` to your name and contact email. Set `LLM_API_KEY` and `LLM_MODEL` for the agent. Keep `.env` local. The agent sends your question, recent chat context and retrieved evidence to OpenAI. Completed queries, tool traces and replies are logged in the configured database. OpenAI API usage is billed by the provider.
+Set `SEC_USER_AGENT` to your project name and contact email for SEC downloads. Keep `.env` local. The research agent sends your question, recent chat context and retrieved evidence to the configured model provider. Completed queries, tool traces and replies are logged in the configured database. The provider bills for API usage.
 
-The agent uses the OpenAI Responses API. The default configuration is:
+OpenAI is the default provider. Set `LLM_API_KEY` to your OpenAI key and configure the model in `.env`.
 
 ```dotenv
 LLM_MODEL=gpt-6-luna
@@ -122,13 +122,21 @@ without reasoning support, such as `gpt-4o-mini`, set `LLM_REASONING_EFFORT=omit
 Higher effort can increase latency and cost. Update dependencies with
 `python -m pip install -r requirements.txt` if upgrading an existing installation.
 
-The agent tools use Responses function calls. Optional arguments retain their
+The OpenAI integration uses Responses function calls. Optional arguments retain their
 backend defaults, and every call is validated locally before execution. During a
 question, the agent returns each result by its `call_id` and preserves all model
 output items, including encrypted reasoning, for the next step. Requests set
 `store=False`; encrypted reasoning is not included in the local database log.
 See the [OpenAI function calling guide](https://developers.openai.com/api/docs/guides/function-calling)
 and [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
+
+For DeepSeek, set the following in `.env` and restart FastAPI. Both providers can synchronize SEC filings, read archived passages and compare risk factors. The DeepSeek integration uses Chat Completions with thinking disabled for tool selection. [DeepSeek API documentation](https://api-docs.deepseek.com/guides/tool_calls)
+
+```dotenv
+LLM_PROVIDER=deepseek
+LLM_MODEL=deepseek-flash
+DEEPSEEK_API_KEY=your-deepseek-key
+```
 
 After editing `.env`, restart FastAPI with the command above. Open **Data & sources** to confirm which backend is connected.
 

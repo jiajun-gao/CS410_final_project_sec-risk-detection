@@ -157,11 +157,14 @@ def test_agent_adapter_preserves_history_evidence_and_trace(workspace, monkeypat
     assert client.post("/api/agent/messages", json={"query": "x", "history": history * 5}).status_code == 422
 
 
-def test_agent_status_never_exposes_key_and_offline_is_explicit(monkeypatch):
-    monkeypatch.setenv("LLM_API_KEY", "private-test-key-do-not-return")
+@pytest.mark.parametrize("provider,key_variable", [("openai", "LLM_API_KEY"), ("deepseek", "DEEPSEEK_API_KEY")])
+def test_agent_status_never_exposes_key_and_offline_is_explicit(monkeypatch, provider, key_variable):
+    monkeypatch.setenv("LLM_PROVIDER", provider)
+    monkeypatch.setenv(key_variable, "private-test-key-do-not-return")
     with TestClient(api.create_app(lambda: None)) as client:
         status = client.get("/api/agent/status")
         assert status.json()["configured"] is True
+        assert status.json()["provider"] == provider
         assert status.json()["available"] is False
         assert "private-test-key" not in status.text
         assert client.post("/api/agent/messages", json={"query": "Analyze Apple"}).status_code == 503

@@ -15,9 +15,9 @@ Requirements:
 - Optional SQLite or MySQL for persistent comparisons and live EDGAR additions.
 - A real contact in `SEC_USER_AGENT` for EDGAR access. No LLM key is needed for
   disclosure comparison. The React client never receives server credentials.
-- `LLM_API_KEY`, `LLM_MODEL`, and `LLM_REASONING_EFFORT` in the server's private `.env`
-  for the research assistant. Existing Responses API configuration is preserved;
-  see the main README for Luna and Astra settings.
+- Model settings in the server's private `.env`. OpenAI uses `LLM_API_KEY`,
+  `LLM_MODEL` and `LLM_REASONING_EFFORT`. DeepSeek uses `LLM_PROVIDER=deepseek`,
+  `DEEPSEEK_API_KEY` and `LLM_MODEL=deepseek-flash`.
 
 From the repository root, install the Python dependencies:
 

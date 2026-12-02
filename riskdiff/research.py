@@ -125,8 +125,7 @@ class Research:
             fid = rec["filing_id"]
             try:
                 with _filing_locks[hash(fid) % len(_filing_locks)]:
-                    source = self._ensure_archive(issuer, rec, bundled.get(rec["accession_number"]))
-                status = documents.document_status(self.repo, fid)
+                    source, status = self._ensure_archive(issuer, rec, bundled.get(rec["accession_number"]))
                 if status != "indexed":
                     warnings.append(f"{fid} has no searchable passages.")
             except (edgar_live.EdgarError, ValueError, OSError) as exc:
@@ -142,8 +141,9 @@ class Research:
 
     def _ensure_archive(self, issuer, rec, bundled):
         fid = rec["filing_id"]
-        if documents.has_document(self.repo, fid):
-            return self.repo.backend
+        status = documents.document_status(self.repo, fid, upgrade=True)
+        if status != "unavailable":
+            return self.repo.backend, status
         stored = self.repo.filing(fid)
         if bundled and (path := config.RAW_DIR / f"{bundled['filing_id']}.htm").is_file():
             raw, source = path.read_bytes(), "bundled SEC filing"
@@ -157,7 +157,7 @@ class Research:
             documents.archive_document(self.repo, stored, raw)
         else:
             self.store_document(issuer, rec, raw)
-        return source
+        return source, documents.document_status(self.repo, fid)
 
     def _check_research_filings(self, ticker, filing_ids):
         if not isinstance(filing_ids, list) or not 1 <= len(filing_ids) <= 10:
@@ -169,7 +169,7 @@ class Research:
             filing = self.repo.filing(fid)
             if not filing or filing["cik"] != company["cik"]:
                 raise ValueError("Each selected filing must belong to the requested company.")
-            if not documents.has_document(self.repo, fid) or documents.document_status(self.repo, fid) != "indexed":
+            if documents.document_status(self.repo, fid, upgrade=True) != "indexed":
                 raise ValueError(f"Synchronize the full text of {fid} before reading it.")
 
     def search_filing_passages(self, ticker, query, filing_ids, limit=8):

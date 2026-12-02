@@ -155,35 +155,31 @@ def _chunks(blocks, form):
         yield section, text
 
 
-def document_status(repo, fid: str) -> str:
-    """A current index can validly contain zero passages (the original is still archived)."""
-    doc = db.filing_documents
-    stmt = sa.select(doc.c.passage_count).select_from(doc.join(db.filings)).where(
-        doc.c.filing_id == fid, doc.c.index_version == INDEX_VERSION,
-        sa.or_(db.filings.c.raw_sha256.is_(None), db.filings.c.raw_sha256 == doc.c.raw_sha256),
+def document_status(repo, fid: str, *, upgrade: bool = False) -> str:
+    """Report archive readiness, optionally rebuilding a stale index from its stored original."""
+    doc, f = db.filing_documents, db.filings
+    source = sa.select().select_from(doc.join(f)).where(
+        doc.c.filing_id == fid, sa.or_(f.c.raw_sha256.is_(None), f.c.raw_sha256 == doc.c.raw_sha256)
     )
+    current = source.add_columns(doc.c.passage_count).where(doc.c.index_version == INDEX_VERSION)
     with repo.engine.connect() as conn:
-        count = conn.execute(stmt).scalar_one_or_none()
-    if count is None:
+        count = conn.execute(current).scalar_one_or_none()
+    if count is not None:
+        return "indexed" if count else "archived"
+    if not upgrade:
         return "unavailable"
-    return "indexed" if count else "archived"
+    # Migrate an older index on first use, working from the archived source.
+    legacy = source.add_columns(f.c.form, doc.c.raw_gzip).where(doc.c.index_version != INDEX_VERSION)
+    with repo.engine.connect() as conn:
+        previous = conn.execute(legacy).first()
+    if previous is None:
+        return "unavailable"
+    archive_document(repo, {"filing_id": fid, "form": previous.form}, gzip.decompress(previous.raw_gzip))
+    return document_status(repo, fid)
 
 
 def has_document(repo, fid: str) -> bool:
-    if document_status(repo, fid) != "unavailable":
-        return True
-    # Migrate an older index on first use, working from the archived source.
-    doc, f = db.filing_documents, db.filings
-    stmt = sa.select(f.c.form, doc.c.raw_gzip).select_from(doc.join(f)).where(
-        doc.c.filing_id == fid, doc.c.index_version != INDEX_VERSION,
-        sa.or_(f.c.raw_sha256.is_(None), f.c.raw_sha256 == doc.c.raw_sha256),
-    )
-    with repo.engine.connect() as conn:
-        previous = conn.execute(stmt).first()
-    if previous is None:
-        return False
-    archive_document(repo, {"filing_id": fid, "form": previous.form}, gzip.decompress(previous.raw_gzip))
-    return True
+    return document_status(repo, fid, upgrade=True) != "unavailable"
 
 
 def archive_document(repo, filing, raw: bytes, *, blocks=None, connection=None) -> None:

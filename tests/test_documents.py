@@ -65,6 +65,9 @@ def test_empty_archive_and_upgrade_from_original(repo):
     documents.archive_document(repo, record, raw)
     assert documents.has_document(repo, fid)
     assert documents.document_status(repo, fid) == "archived"
+    with repo.engine.begin() as conn:
+        conn.execute(db.filing_documents.update().values(index_version=0))
+    assert documents.document_status(repo, fid, upgrade=True) == "archived"
     assert documents.search_passages(repo, [fid], "filing") == []
     record = store_metadata(repo, SAMPLE, record)
     assert not documents.has_document(repo, fid)

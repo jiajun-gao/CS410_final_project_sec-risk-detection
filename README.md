@@ -130,6 +130,15 @@ After editing `.env`, restart FastAPI with the command above. Open **Data & sour
 - **Market monitor.** Start with stored companies or add a ticker. Select 1D for five-minute bars, 1W for 30-minute bars over five sessions, or 1M through 2Y for daily history. Intraday timestamps are UTC. Daily quote metrics remain daily regardless of chart range. Manual/automatic refresh and date-only filing markers are available.
 - **Data & sources.** Inspect counts, filter filings, read source paragraphs, verify extraction, or refresh a document from EDGAR. Refresh confirms replacement of stored text; changed paragraphs invalidate dependent comparisons.
 
+Disclosure comparison opens in **Summary view**, showing six compact passages per
+page. Select a card or **Compare Diff** to open a wide detail drawer with the
+source excerpt, review signals, and both filing passages. Toggle **Highlight Diff**
+for plain reading, use **Prev / Next** or the arrow keys to move through filtered
+results, and press **Esc** to close. **Ask AI** opens the research assistant with a
+removable source-context reference; it preserves your draft and waits for you to
+send. **Classic view** restores the original inline comparison without rerunning
+the analysis. See [comparison views and rollback](docs/disclosure_preview.txt).
+
 The SEC ticker directory is cached for 24 hours and submissions for 15 minutes. The app checks accession numbers before downloading documents and reuses comparisons with matching source paragraphs and settings. When EDGAR is unavailable, stored filings are identified as such. Market data uses a two-minute cache and retains the original timestamp on fallback. The first embedding comparison downloads MiniLM (about 90 MB). TF-IDF needs no model download.
 
 ```powershell

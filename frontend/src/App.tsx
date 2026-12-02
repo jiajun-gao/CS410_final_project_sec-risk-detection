@@ -35,6 +35,13 @@ import {
 import { useWorkspace } from './useWorkspace';
 import { Modal } from './Modal';
 import { SourceDialog } from './SourceDialog';
+import { DisclosureSummaryList } from './DisclosureSummaryCard';
+import {
+  DisclosureDiffDrawer,
+  disclosureContext,
+  type DisclosureContext,
+} from './DisclosureDiffDrawer';
+import './disclosure-comparison.css';
 import { download, request } from './api';
 import {
   LABELS,
@@ -43,6 +50,7 @@ import {
   heading,
   labelInfo,
   type Company,
+  type ChangeRow,
   type Filing,
   type Label,
 } from './types';
@@ -137,6 +145,11 @@ function FilingSelect({
 export default function App() {
   const w = useWorkspace();
   const [view, setView] = useState<WorkspaceView>(viewFromHash);
+  const [comparisonLayout, setComparisonLayout] = useState<'summary' | 'classic'>(() =>
+    new URLSearchParams(location.search).get('comparison') === 'classic' ? 'classic' : 'summary',
+  );
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [researchContext, setResearchContext] = useState<DisclosureContext | null>(null);
   const [visited, setVisited] = useState(() => new Set<WorkspaceView>([viewFromHash()]));
   const [dataVersion, setDataVersion] = useState(0);
   useEffect(() => {
@@ -200,6 +213,23 @@ export default function App() {
   const selected = visible.find((row) => row.rank === selectedRank) || visible[0];
   const selectedIndex = selected ? visible.indexOf(selected) : -1;
   const changes = rows.filter((row) => row.label !== 'Unchanged').length;
+  useEffect(
+    () => setDrawerOpen(false),
+    [rows, label, category, search, includeHeadings, view, w.comparing],
+  );
+  const askAboutChange = (row: ChangeRow) => {
+    if (!result) return;
+    setDrawerOpen(false);
+    setResearchContext(disclosureContext(row, result));
+    location.hash = 'research';
+  };
+  const changeLayout = (layout: 'summary' | 'classic') => {
+    setComparisonLayout(layout);
+    setDrawerOpen(false);
+    const url = new URL(location.href);
+    url.searchParams.set('comparison', layout);
+    history.replaceState(null, '', url);
+  };
   const companyList =
     w.catalog?.companies.filter((company) =>
       `${company.ticker} ${company.name}`.toLowerCase().includes(companySearch.toLowerCase()),
@@ -740,11 +770,25 @@ export default function App() {
                 <h2>
                   Changes, in context <span className="count-pill">{result ? changes : '—'}</span>
                 </h2>
-                <p>Review the passages that changed, with both filings side by side.</p>
+                <p>
+                  {comparisonLayout === 'summary'
+                    ? 'Scan the changes. Open a passage for the full comparison.'
+                    : 'Review the passages that changed, with both filings side by side.'}
+                </p>
               </div>
-              <div className="review-order">
-                <span className="tiny-line" />
-                Ordered by review priority
+              <div className="comparison-layout-switch" aria-label="Comparison layout">
+                <button
+                  aria-pressed={comparisonLayout === 'summary'}
+                  onClick={() => changeLayout('summary')}
+                >
+                  Summary view
+                </button>
+                <button
+                  aria-pressed={comparisonLayout === 'classic'}
+                  onClick={() => changeLayout('classic')}
+                >
+                  Classic view
+                </button>
               </div>
             </div>
             {result && (
@@ -784,47 +828,43 @@ export default function App() {
                 ))}
               </div>
             </div>
-            <div className="review-workbench panel">
-              <aside className="change-sidebar" aria-label="Changed passages">
-                <div className="change-search">
-                  <Search size={16} />
-                  <input
-                    aria-label="Search passages"
-                    placeholder="Search passages…"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                  />
-                  {search && (
-                    <button
-                      className="icon-button"
-                      aria-label="Clear passage search"
-                      onClick={() => setSearch('')}
+            {comparisonLayout === 'summary' ? (
+              <div className="disclosure-overview panel" aria-busy={w.comparing}>
+                <div className="disclosure-filter-tools">
+                  <label className="change-search">
+                    <Search size={16} />
+                    <input
+                      aria-label="Search passages"
+                      placeholder="Search passages…"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                    {search && (
+                      <button
+                        className="icon-button"
+                        aria-label="Clear passage search"
+                        onClick={() => setSearch('')}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </label>
+                  <label className="category-filter">
+                    <Filter size={14} />
+                    <select
+                      aria-label="Risk category"
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value)}
                     >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-                <label className="category-filter">
-                  <Filter size={14} />
-                  <select
-                    aria-label="Risk category"
-                    value={category}
-                    onChange={(event) => setCategory(event.target.value)}
-                  >
-                    <option value="all">All risk categories</option>
-                    {categories.map((value) => (
-                      <option key={value} value={value}>
-                        {categoryName(value)}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown size={13} />
-                </label>
-                <div className="list-caption">
-                  <span>
-                    {visible.length} {visible.length === 1 ? 'passage' : 'passages'}
-                  </span>
-                  <label>
+                      <option value="all">All risk categories</option>
+                      {categories.map((value) => (
+                        <option key={value} value={value}>
+                          {categoryName(value)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="disclosure-heading-filter">
                     <input
                       type="checkbox"
                       checked={includeHeadings}
@@ -832,316 +872,414 @@ export default function App() {
                     />
                     Headings
                   </label>
+                  <span className="disclosure-order">By review priority</span>
                 </div>
-                <div className="change-list" role="list" aria-label="Comparison passages">
-                  {w.comparing ? (
-                    <div role="listitem" className="list-skeleton" aria-label="Comparing passages">
-                      {[0, 1, 2, 3].map((n) => (
-                        <div key={n}>
-                          <i />
-                          <i />
-                          <i />
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    visible.slice(0, listLimit).map((row) => (
-                      <div role="listitem" key={row.rank}>
-                        <button
-                          className={`change-item ${selected?.rank === row.rank ? 'active' : ''}`}
-                          aria-pressed={selected?.rank === row.rank}
-                          onClick={() => setSelectedRank(row.rank)}
-                        >
-                          <div className="change-item-top">
-                            <span className={`change-type ${labelInfo(row.label).tone}`}>
-                              {labelInfo(row.label).short === 'Revisions'
-                                ? 'REVISION'
-                                : labelInfo(row.label).short.toUpperCase()}
-                            </span>
-                            <span className="passage-rank">
-                              {String(row.rank).padStart(2, '0')}
-                            </span>
-                          </div>
-                          <h3>{heading(row)}</h3>
-                          <p>{row.summary}</p>
-                          <div className="change-item-bottom">
-                            <span>{categoryName(row.risk_category)}</span>
-                            <ChevronRight size={14} />
-                          </div>
-                        </button>
-                      </div>
-                    ))
-                  )}
-                  {!w.comparing && !visible.length && (
-                    <div role="listitem" className="list-empty">
-                      <Search size={24} />
-                      <p>
-                        {result
-                          ? 'No passages match these filters.'
-                          : 'Your passages will appear here.'}
-                      </p>
-                      {result && (
-                        <button
-                          className="text-button"
-                          onClick={() => {
-                            setLabel('all');
-                            setSearch('');
-                            setCategory('all');
-                            setIncludeHeadings(true);
-                          }}
-                        >
-                          Reset filters
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {visible.length > listLimit && (
-                    <div role="listitem">
-                      <button className="load-more" onClick={() => setListLimit((n) => n + 50)}>
-                        Show 50 more passages
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </aside>
-
-              <div className="document-workspace">
                 {w.comparing ? (
-                  <div className="workspace-empty loading-state">
-                    <div className="empty-symbol">
-                      <FileDiff size={32} />
-                      <LoaderCircle size={20} className="spin" />
-                    </div>
-                    <h3>Finding the meaningful differences.</h3>
-                    <p>Aligning paragraphs and tracing changes back to the source filings.</p>
-                    <span className="loading-line" />
+                  <div className="disclosure-list-status" role="status">
+                    <LoaderCircle className="spin" size={22} />
+                    Comparing source passages…
                   </div>
-                ) : selected && result ? (
-                  <>
-                    <div className="document-toolbar">
-                      <div className="document-view-label">
-                        <BookOpen size={16} />
-                        <strong>Passage comparison</strong>
-                      </div>
-                      <div className="document-tools">
-                        <button
-                          className={`highlight-toggle ${highlight ? 'active' : ''}`}
-                          aria-pressed={highlight}
-                          onClick={() => setHighlight(!highlight)}
-                        >
-                          <span />
-                          Highlight changes
-                        </button>
-                        <span className="tool-separator" />
-                        <button
-                          className="icon-button"
-                          aria-label={copied ? 'Passage copied' : 'Copy passage and sources'}
-                          onClick={() => void copyPassage()}
-                        >
-                          {copied ? <Check size={16} /> : <Copy size={16} />}
-                        </button>
-                      </div>
-                    </div>
-                    <div className="passage-heading">
-                      <div className="passage-meta">
-                        <Badge label={selected.label} />
-                        <span className="category-tag">{categoryName(selected.risk_category)}</span>
-                      </div>
-                      <h3>{heading(selected)}</h3>
-                      <div className="passage-navigation">
-                        <span>
-                          Passage {selectedIndex + 1} of {visible.length}
-                        </span>
-                        <div>
-                          <button
-                            className="icon-button"
-                            aria-label="Previous passage"
-                            disabled={selectedIndex <= 0}
-                            onClick={() => selectNeighbor(-1)}
-                          >
-                            <ChevronLeft size={17} />
-                          </button>
-                          <button
-                            className="icon-button"
-                            aria-label="Next passage"
-                            disabled={selectedIndex >= visible.length - 1}
-                            onClick={() => selectNeighbor(1)}
-                          >
-                            <ChevronRight size={17} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
-                    <div className="document-pair">
-                      {(['old', 'new'] as const).map((side) => {
-                        const filing = side === 'old' ? result.old_filing : result.new_filing;
-                        const passage = selected[side];
-                        return (
-                          <section
-                            className={`document-column ${side}`}
-                            key={side}
-                            aria-label={`${side === 'old' ? 'Earlier' : 'Later'} passage`}
-                          >
-                            <header>
-                              <span className="document-tab">
-                                <FileText size={16} />
-                                <strong>{filing.fiscal_year}</strong>
-                                <span>10-K</span>
-                              </span>
-                              <a
-                                href={filing.source_url}
-                                target="_blank"
-                                rel="noreferrer"
-                                aria-label={`Open ${filing.fiscal_year} SEC source`}
-                              >
-                                <ExternalLink size={15} />
-                              </a>
-                            </header>
-                            <div className="document-subheader">
-                              <span>ITEM 1A. RISK FACTORS</span>
-                              <span>{date(filing.filing_date)}</span>
-                            </div>
-                            <div
-                              className="document-text"
-                              tabIndex={0}
-                              role="region"
-                              aria-label={`${filing.fiscal_year} paragraph text`}
-                            >
-                              {passage ? (
-                                <>
-                                  <p>
-                                    {highlight
-                                      ? selected.diff[side].map((part, i) =>
-                                          part.changed ? (
-                                            <mark key={i}>{part.text}</mark>
-                                          ) : (
-                                            <span key={i}>{part.text}</span>
-                                          ),
-                                        )
-                                      : passage.text}
-                                  </p>
-                                  <div className="paragraph-reference">
-                                    <span />
-                                    {passage.id}
-                                  </div>
-                                </>
-                              ) : (
-                                <div className="no-counterpart">
-                                  <FileText size={30} strokeWidth={1} />
-                                  <strong>No matched passage</strong>
-                                  <p>
-                                    {side === 'old'
-                                      ? 'This passage has no match in the earlier filing at the selected threshold.'
-                                      : 'This passage has no match in the later filing at the selected threshold.'}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          </section>
-                        );
-                      })}
-                    </div>
-                    <div className="diff-legend">
-                      <span>
-                        <i className="removed-key" />
-                        Removed wording
-                      </span>
-                      <span>
-                        <i className="added-key" />
-                        Added wording
-                      </span>
-                      <span className="legend-note">Original filing text</span>
-                    </div>
-                    <details className="evidence-panel" open>
-                      <summary>
-                        <span>
-                          <Sparkles size={16} />
-                          Review insight
-                        </span>
-                        <span className="evidence-method">
-                          EXTRACTIVE · SOURCE-GROUNDED
-                          <ChevronDown size={14} />
-                        </span>
-                      </summary>
-                      <div className="evidence-body">
-                        <p className="source-quote">“{selected.summary}”</p>
-                        <div className="evidence-citation">
-                          <FileCheck2 size={13} />
-                          {selected.summary_evidence.side === 'new'
-                            ? result.new_filing.fiscal_year
-                            : result.old_filing.fiscal_year}{' '}
-                          · {selected[selected.summary_evidence.side]?.id} · chars{' '}
-                          {selected.summary_evidence.start}–{selected.summary_evidence.end}
-                        </div>
-                        <p className="reason">{selected.reason}</p>
-                        <div className="evidence-chips">
-                          <span>
-                            Review priority <strong>{selected.priority.toFixed(2)}</strong>
-                          </span>
-                          {selected.similarity !== null && (
-                            <span>
-                              Similarity <strong>{(selected.similarity * 100).toFixed(1)}%</strong>
-                            </span>
-                          )}
-                          {Object.entries(selected.category_evidence).map(([key, words]) => (
-                            <span key={key} title={words.join(', ')}>
-                              {categoryName(key)}: {words.slice(0, 3).join(', ')}
-                              {words.length > 3 ? '…' : ''}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </details>
-                  </>
                 ) : (
-                  <div className="workspace-empty">
-                    <div className="empty-symbol">
-                      <FileDiff size={34} />
-                      <span>
-                        <Search size={18} />
-                      </span>
-                    </div>
-                    <span className="eyebrow">FOLLOW THE EVIDENCE</span>
-                    <h3>
-                      {result
-                        ? 'A clearer view starts with a passage.'
-                        : 'Two filings. A clearer picture.'}
-                    </h3>
+                  <DisclosureSummaryList
+                    rows={visible}
+                    onOpen={(row) => {
+                      setSelectedRank(row.rank);
+                      setDrawerOpen(true);
+                    }}
+                    onAsk={askAboutChange}
+                  />
+                )}
+                {!w.comparing && !visible.length && (
+                  <div className="disclosure-list-status">
+                    <Search size={24} />
                     <p>
                       {result
-                        ? 'Adjust your filters to find a passage, then explore the original wording side by side.'
-                        : 'Select a company and two filing periods above, then compare their Risk Factors sections.'}
+                        ? 'No passages match these filters.'
+                        : 'Select two filings to compare their Risk Factors sections.'}
                     </p>
                     {result && (
                       <button
-                        className="button secondary"
+                        className="text-button"
                         onClick={() => {
                           setLabel('all');
                           setSearch('');
                           setCategory('all');
+                          setIncludeHeadings(true);
                         }}
                       >
-                        Show all passages
+                        Reset filters
                       </button>
                     )}
-                    <div className="empty-steps">
-                      <span>
-                        <FileText size={15} />
-                        Select filings
-                      </span>
-                      <span>
-                        <ArrowLeftRight size={15} />
-                        Trace changes
-                      </span>
-                      <span>
-                        <ShieldCheck size={15} />
-                        Verify sources
-                      </span>
-                    </div>
                   </div>
                 )}
               </div>
-            </div>
+            ) : (
+              <div className="review-workbench panel">
+                <aside className="change-sidebar" aria-label="Changed passages">
+                  <div className="change-search">
+                    <Search size={16} />
+                    <input
+                      aria-label="Search passages"
+                      placeholder="Search passages…"
+                      value={search}
+                      onChange={(event) => setSearch(event.target.value)}
+                    />
+                    {search && (
+                      <button
+                        className="icon-button"
+                        aria-label="Clear passage search"
+                        onClick={() => setSearch('')}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <label className="category-filter">
+                    <Filter size={14} />
+                    <select
+                      aria-label="Risk category"
+                      value={category}
+                      onChange={(event) => setCategory(event.target.value)}
+                    >
+                      <option value="all">All risk categories</option>
+                      {categories.map((value) => (
+                        <option key={value} value={value}>
+                          {categoryName(value)}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown size={13} />
+                  </label>
+                  <div className="list-caption">
+                    <span>
+                      {visible.length} {visible.length === 1 ? 'passage' : 'passages'}
+                    </span>
+                    <label>
+                      <input
+                        type="checkbox"
+                        checked={includeHeadings}
+                        onChange={(event) => setIncludeHeadings(event.target.checked)}
+                      />
+                      Headings
+                    </label>
+                  </div>
+                  <div className="change-list" role="list" aria-label="Comparison passages">
+                    {w.comparing ? (
+                      <div
+                        role="listitem"
+                        className="list-skeleton"
+                        aria-label="Comparing passages"
+                      >
+                        {[0, 1, 2, 3].map((n) => (
+                          <div key={n}>
+                            <i />
+                            <i />
+                            <i />
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      visible.slice(0, listLimit).map((row) => (
+                        <div role="listitem" key={row.rank}>
+                          <button
+                            className={`change-item ${selected?.rank === row.rank ? 'active' : ''}`}
+                            aria-pressed={selected?.rank === row.rank}
+                            onClick={() => setSelectedRank(row.rank)}
+                          >
+                            <div className="change-item-top">
+                              <span className={`change-type ${labelInfo(row.label).tone}`}>
+                                {labelInfo(row.label).short === 'Revisions'
+                                  ? 'REVISION'
+                                  : labelInfo(row.label).short.toUpperCase()}
+                              </span>
+                              <span className="passage-rank">
+                                {String(row.rank).padStart(2, '0')}
+                              </span>
+                            </div>
+                            <h3>{heading(row)}</h3>
+                            <p>{row.summary}</p>
+                            <div className="change-item-bottom">
+                              <span>{categoryName(row.risk_category)}</span>
+                              <ChevronRight size={14} />
+                            </div>
+                          </button>
+                        </div>
+                      ))
+                    )}
+                    {!w.comparing && !visible.length && (
+                      <div role="listitem" className="list-empty">
+                        <Search size={24} />
+                        <p>
+                          {result
+                            ? 'No passages match these filters.'
+                            : 'Your passages will appear here.'}
+                        </p>
+                        {result && (
+                          <button
+                            className="text-button"
+                            onClick={() => {
+                              setLabel('all');
+                              setSearch('');
+                              setCategory('all');
+                              setIncludeHeadings(true);
+                            }}
+                          >
+                            Reset filters
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {visible.length > listLimit && (
+                      <div role="listitem">
+                        <button className="load-more" onClick={() => setListLimit((n) => n + 50)}>
+                          Show 50 more passages
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </aside>
+
+                <div className="document-workspace">
+                  {w.comparing ? (
+                    <div className="workspace-empty loading-state">
+                      <div className="empty-symbol">
+                        <FileDiff size={32} />
+                        <LoaderCircle size={20} className="spin" />
+                      </div>
+                      <h3>Finding the meaningful differences.</h3>
+                      <p>Aligning paragraphs and tracing changes back to the source filings.</p>
+                      <span className="loading-line" />
+                    </div>
+                  ) : selected && result ? (
+                    <>
+                      <div className="document-toolbar">
+                        <div className="document-view-label">
+                          <BookOpen size={16} />
+                          <strong>Passage comparison</strong>
+                        </div>
+                        <div className="document-tools">
+                          <button
+                            className={`highlight-toggle ${highlight ? 'active' : ''}`}
+                            aria-pressed={highlight}
+                            onClick={() => setHighlight(!highlight)}
+                          >
+                            <span />
+                            Highlight changes
+                          </button>
+                          <span className="tool-separator" />
+                          <button
+                            className="icon-button"
+                            aria-label={copied ? 'Passage copied' : 'Copy passage and sources'}
+                            onClick={() => void copyPassage()}
+                          >
+                            {copied ? <Check size={16} /> : <Copy size={16} />}
+                          </button>
+                        </div>
+                      </div>
+                      <div className="passage-heading">
+                        <div className="passage-meta">
+                          <Badge label={selected.label} />
+                          <span className="category-tag">
+                            {categoryName(selected.risk_category)}
+                          </span>
+                        </div>
+                        <h3>{heading(selected)}</h3>
+                        <div className="passage-navigation">
+                          <span>
+                            Passage {selectedIndex + 1} of {visible.length}
+                          </span>
+                          <div>
+                            <button
+                              className="icon-button"
+                              aria-label="Previous passage"
+                              disabled={selectedIndex <= 0}
+                              onClick={() => selectNeighbor(-1)}
+                            >
+                              <ChevronLeft size={17} />
+                            </button>
+                            <button
+                              className="icon-button"
+                              aria-label="Next passage"
+                              disabled={selectedIndex >= visible.length - 1}
+                              onClick={() => selectNeighbor(1)}
+                            >
+                              <ChevronRight size={17} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="document-pair">
+                        {(['old', 'new'] as const).map((side) => {
+                          const filing = side === 'old' ? result.old_filing : result.new_filing;
+                          const passage = selected[side];
+                          return (
+                            <section
+                              className={`document-column ${side}`}
+                              key={side}
+                              aria-label={`${side === 'old' ? 'Earlier' : 'Later'} passage`}
+                            >
+                              <header>
+                                <span className="document-tab">
+                                  <FileText size={16} />
+                                  <strong>{filing.fiscal_year}</strong>
+                                  <span>10-K</span>
+                                </span>
+                                <a
+                                  href={filing.source_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  aria-label={`Open ${filing.fiscal_year} SEC source`}
+                                >
+                                  <ExternalLink size={15} />
+                                </a>
+                              </header>
+                              <div className="document-subheader">
+                                <span>ITEM 1A. RISK FACTORS</span>
+                                <span>{date(filing.filing_date)}</span>
+                              </div>
+                              <div
+                                className="document-text"
+                                tabIndex={0}
+                                role="region"
+                                aria-label={`${filing.fiscal_year} paragraph text`}
+                              >
+                                {passage ? (
+                                  <>
+                                    <p>
+                                      {highlight
+                                        ? selected.diff[side].map((part, i) =>
+                                            part.changed ? (
+                                              <mark key={i}>{part.text}</mark>
+                                            ) : (
+                                              <span key={i}>{part.text}</span>
+                                            ),
+                                          )
+                                        : passage.text}
+                                    </p>
+                                    <div className="paragraph-reference">
+                                      <span />
+                                      {passage.id}
+                                    </div>
+                                  </>
+                                ) : (
+                                  <div className="no-counterpart">
+                                    <FileText size={30} strokeWidth={1} />
+                                    <strong>No matched passage</strong>
+                                    <p>
+                                      {side === 'old'
+                                        ? 'This passage has no match in the earlier filing at the selected threshold.'
+                                        : 'This passage has no match in the later filing at the selected threshold.'}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            </section>
+                          );
+                        })}
+                      </div>
+                      <div className="diff-legend">
+                        <span>
+                          <i className="removed-key" />
+                          Removed wording
+                        </span>
+                        <span>
+                          <i className="added-key" />
+                          Added wording
+                        </span>
+                        <span className="legend-note">Original filing text</span>
+                      </div>
+                      <details className="evidence-panel" open>
+                        <summary>
+                          <span>
+                            <Sparkles size={16} />
+                            Review insight
+                          </span>
+                          <span className="evidence-method">
+                            EXTRACTIVE · SOURCE-GROUNDED
+                            <ChevronDown size={14} />
+                          </span>
+                        </summary>
+                        <div className="evidence-body">
+                          <p className="source-quote">“{selected.summary}”</p>
+                          <div className="evidence-citation">
+                            <FileCheck2 size={13} />
+                            {selected.summary_evidence.side === 'new'
+                              ? result.new_filing.fiscal_year
+                              : result.old_filing.fiscal_year}{' '}
+                            · {selected[selected.summary_evidence.side]?.id} · chars{' '}
+                            {selected.summary_evidence.start}–{selected.summary_evidence.end}
+                          </div>
+                          <p className="reason">{selected.reason}</p>
+                          <div className="evidence-chips">
+                            <span>
+                              Review priority <strong>{selected.priority.toFixed(2)}</strong>
+                            </span>
+                            {selected.similarity !== null && (
+                              <span>
+                                Similarity{' '}
+                                <strong>{(selected.similarity * 100).toFixed(1)}%</strong>
+                              </span>
+                            )}
+                            {Object.entries(selected.category_evidence).map(([key, words]) => (
+                              <span key={key} title={words.join(', ')}>
+                                {categoryName(key)}: {words.slice(0, 3).join(', ')}
+                                {words.length > 3 ? '…' : ''}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </details>
+                    </>
+                  ) : (
+                    <div className="workspace-empty">
+                      <div className="empty-symbol">
+                        <FileDiff size={34} />
+                        <span>
+                          <Search size={18} />
+                        </span>
+                      </div>
+                      <span className="eyebrow">FOLLOW THE EVIDENCE</span>
+                      <h3>
+                        {result
+                          ? 'A clearer view starts with a passage.'
+                          : 'Two filings. A clearer picture.'}
+                      </h3>
+                      <p>
+                        {result
+                          ? 'Adjust your filters to find a passage, then explore the original wording side by side.'
+                          : 'Select a company and two filing periods above, then compare their Risk Factors sections.'}
+                      </p>
+                      {result && (
+                        <button
+                          className="button secondary"
+                          onClick={() => {
+                            setLabel('all');
+                            setSearch('');
+                            setCategory('all');
+                          }}
+                        >
+                          Show all passages
+                        </button>
+                      )}
+                      <div className="empty-steps">
+                        <span>
+                          <FileText size={15} />
+                          Select filings
+                        </span>
+                        <span>
+                          <ArrowLeftRight size={15} />
+                          Trace changes
+                        </span>
+                        <span>
+                          <ShieldCheck size={15} />
+                          Verify sources
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
             <footer className="review-footer">
               <span>
                 <ShieldCheck size={14} />
@@ -1174,6 +1312,8 @@ export default function App() {
               active={view === 'research'}
               company={w.ticker}
               onDataChanged={refreshWorkspace}
+              disclosureContext={researchContext}
+              onContextConsumed={() => setResearchContext(null)}
             />
           )}
           {visited.has('market') && (
@@ -1193,6 +1333,17 @@ export default function App() {
         </Suspense>
       </div>
 
+      {drawerOpen && selected && result && view === 'comparison' && !w.comparing && (
+        <DisclosureDiffDrawer
+          row={selected}
+          result={result}
+          index={selectedIndex}
+          count={visible.length}
+          onClose={() => setDrawerOpen(false)}
+          onNavigate={selectNeighbor}
+          onAsk={() => askAboutChange(selected)}
+        />
+      )}
       {dialog === 'sources' && w.sources && (
         <SourceDialog
           sources={w.sources}

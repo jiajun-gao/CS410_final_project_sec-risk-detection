@@ -1,6 +1,6 @@
 # Team handoff and remaining work
 
-Updated December 1, 2026. Implementation branch: `DYC/main` in the contributor fork.
+Updated December 1, 2026. Implementation branch: `DYC/main` in the team repository.
 See [README](../README.md) for setup and [implementation](implementation.md) for the
 analysis pipeline. This supersedes the November 28 handoff.
 
@@ -35,6 +35,13 @@ lookup was already available; the ten bundled companies are not a product limit.
 - Prepared temporary public access through Cloudflare Quick Tunnel. The app still
   runs on the host computer; stopping the tunnel takes the link offline. See
   [public demo setup](public_demo.md). No permanent cloud host is configured.
+- Added isolated demo snapshots and one-command reset, preserving the normal
+  database, source files, and private model configuration. See [demo reset](demo_reset.md).
+- Added progressive disclosure to the comparison page: six summaries per page,
+  a wide source-comparison drawer, keyboard navigation, highlight toggle, copy
+  feedback, and removable Ask AI context. Classic view remains available for an
+  immediate return to the original layout. Matching, exports, source inspection,
+  and all backend interfaces are unchanged. See [comparison views](disclosure_preview.txt).
 
 ## Verification and interpretation
 
@@ -44,9 +51,10 @@ hashes, paragraph coverage, and summary offsets. Historical results are in
 Apple/Intel data, exports, source warnings, chat retry/history, market ranges,
 offline states, keyboard behavior, and desktop/mobile layouts.
 
-After removing the legacy frontend, 91 Python tests pass. The eight retired tests
-covered obsolete widgets/Plotly presentation; the React suite has 22 passing browser
-tests. TypeScript/Vite build and dependency consistency checks pass. Public tunnel
+The last complete Python run passed 98 tests, including demo isolation/reset tests.
+This frontend-only update does not change Python services or dependencies. The React
+suite has 32 passing browser tests, including ten progressive-disclosure cases.
+TypeScript/Vite build and formatting checks pass. Earlier public tunnel
 checks completed a real comparison, a research request, a source-library load, and
 a market chart without browser errors.
 

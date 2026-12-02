@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
 async function ready(page: Page) {
-  await page.goto('/?company=AAPL');
+  await page.goto('/?company=AAPL&comparison=classic');
   await expect(page.locator('.document-pair')).toBeVisible({ timeout: 60000 });
 }
 
@@ -135,7 +135,7 @@ test('comparison failure is visible and recoverable', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Compare filings', exact: true })).toBeEnabled();
   await page.unroute('**/api/comparisons');
   await page.getByRole('button', { name: 'Compare filings', exact: true }).click();
-  await expect(page.locator('.document-pair')).toBeVisible({ timeout: 60000 });
+  await expect(page.locator('.disclosure-card').first()).toBeVisible({ timeout: 60000 });
 });
 
 test('accessible review canvas and dialogs', async ({ page }) => {

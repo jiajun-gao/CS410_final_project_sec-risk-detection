@@ -46,6 +46,21 @@ class CompanyRequest(BaseModel):
     query: str = Field(min_length=1, max_length=200)
 
 
+class FilingSyncRequest(BaseModel):
+    ticker: str = Field(min_length=1, max_length=160)
+    count: int = Field(default=1, ge=1, le=10)
+    refresh: bool = True
+    period_start: str | None = None
+    period_end: str | None = None
+
+
+class PassageSearchRequest(BaseModel):
+    ticker: str = Field(min_length=1, max_length=160)
+    filing_ids: list[str] = Field(min_length=1, max_length=10)
+    query: str = Field(min_length=1, max_length=500)
+    limit: int = Field(default=8, ge=1, le=20)
+
+
 class ManualRequest(BaseModel):
     text: str = Field(min_length=config.MIN_SECTION_CHARS, max_length=2_000_000)
 
@@ -192,6 +207,23 @@ def create_app(repository_factory=db.default_repository):
             raise HTTPException(503, "The research assistant needs a database connection. Reconnect from Data & sources.")
         from .agent import run_agent
         return run_agent(payload.query, repo(), history=[entry.model_dump() for entry in payload.history])
+
+    def document_research():
+        if repo() is None:
+            raise HTTPException(503, "A database connection is required for full-text filing research.")
+        return Research(repo())
+
+    @application.post("/api/research/filings/sync")
+    def sync_filings(payload: FilingSyncRequest):
+        return document_research().sync_filings(**payload.model_dump())
+
+    @application.post("/api/research/passages/search")
+    def search_passages(payload: PassageSearchRequest):
+        return document_research().search_filing_passages(**payload.model_dump())
+
+    @application.get("/api/research/filings/{filing_id}/passages/{passage_id}")
+    def read_passage(filing_id: str, passage_id: str, ticker: str):
+        return document_research().read_filing_passage(ticker, filing_id, passage_id)
 
     @application.post("/api/market/quotes")
     def market_quotes(payload: MarketRequest):

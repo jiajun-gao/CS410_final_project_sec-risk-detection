@@ -20,6 +20,9 @@ from .research import Research
 
 DEMO_ROOT = config.ROOT / "data" / "cache" / "demo"
 EMPTY_TABLES = ("comparisons", "change_rows", "stock_snapshots", "agent_logs")
+# Format 1 snapshots predate the optional full-text archive. Keep their inventory
+# readable before opening the live copy (which creates any missing tables).
+SNAPSHOT_TABLES = ("companies", "filings", "paragraphs", *EMPTY_TABLES)
 
 
 def checked(root: Path, path: Path) -> Path:
@@ -65,7 +68,7 @@ def database_counts(path: Path) -> dict[str, int]:
             raise ValueError("The demo database has invalid foreign keys.")
         # Identifiers come exclusively from the application's fixed schema.
         return {name: conn.execute(f'SELECT COUNT(*) FROM "{name}"').fetchone()[0]
-                for name in db.schema.tables}
+                for name in SNAPSHOT_TABLES}
 
 
 def verify(root: Path = DEMO_ROOT) -> dict:
@@ -119,7 +122,7 @@ def prepare(root: Path = DEMO_ROOT) -> dict:
             for record in records:
                 # Manual overrides are deliberately absent in the isolated baseline.
                 research.import_bundled(record)
-            counts = repository.counts()
+            counts = database_counts(stage / "workspace.sqlite3")
         finally:
             engine.dispose()
     manifest = {

@@ -106,6 +106,14 @@ export interface AgentEvidence {
   old: { paragraph_id: string; text: string; filing_date: string; source_url: string } | null;
   new: { paragraph_id: string; text: string; filing_date: string; source_url: string } | null;
 }
+export interface FilingPassage {
+  filing_id: string;
+  passage_id: string;
+  section: string;
+  text: string;
+  filing_date: string;
+  source_url: string;
+}
 export interface AgentQuote {
   ticker: string;
   price: number;
@@ -118,6 +126,7 @@ export interface AgentQuote {
 export interface AgentReply {
   response: string;
   evidence: AgentEvidence[];
+  passages?: FilingPassage[];
   trace: Record<string, unknown>[];
   warnings: string[];
   quotes: AgentQuote[];

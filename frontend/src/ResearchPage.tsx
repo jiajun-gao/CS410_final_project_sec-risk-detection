@@ -103,6 +103,32 @@ function AssistantMessage({ message }: { message: Message }) {
             <p>{message.content}</p>
           )}
         </div>
+        {!!reply?.passages?.length && (
+          <details className="research-evidence" open>
+            <summary>
+              <FileText size={16} />
+              <strong>Retrieved filing passages</strong>
+              <span>{reply.passages.length}</span>
+            </summary>
+            <div>
+              {reply.passages.map((passage) => (
+                <section key={`${passage.filing_id}:${passage.passage_id}`}>
+                  <span className="evidence-label">{passage.section || 'Filing text'}</span>
+                  <div className="citation">
+                    <span>
+                      {passage.filing_id} · Filed {date(passage.filing_date)}
+                    </span>
+                    <blockquote>{passage.text}</blockquote>
+                    <a href={passage.source_url} target="_blank" rel="noreferrer">
+                      Open SEC filing · {passage.passage_id}
+                      <ArrowUpRight size={14} />
+                    </a>
+                  </div>
+                </section>
+              ))}
+            </div>
+          </details>
+        )}
         {!!reply?.quotes.length && (
           <div className="agent-quotes">
             {reply.quotes.map((quote, i) => (
@@ -373,6 +399,12 @@ export function ResearchPage({
   if (!active) return null;
   const prompts = [
     {
+      icon: FileText,
+      category: 'ANNUAL REPORT',
+      title: 'Investigate a company’s business',
+      query: `Retrieve the latest 10-K for ${company || 'Costco (COST)'}. What are its main sources of revenue, and how does management explain their performance? Cite passages from Business and Management’s Discussion and Analysis.`,
+    },
+    {
       icon: FileSearch,
       category: 'COMPARE DISCLOSURES',
       title: 'What changed between filings?',
@@ -518,9 +550,8 @@ export function ResearchPage({
                   Stay close to the evidence.
                 </h2>
                 <p>
-                  Compare filings, investigate a topic, or explore market context.
-                  <br className="desktop-break" /> Every finding is an invitation to read the
-                  source.
+                  Enter a company name or ticker to investigate its SEC filings, compare risk
+                  disclosures, or explore market context.
                 </p>
                 <div className="prompt-grid">
                   {prompts.map((prompt) => (
@@ -618,7 +649,7 @@ export function ResearchPage({
                 placeholder={
                   changeContext
                     ? 'Ask about this change, or send to explore its possible implications…'
-                    : `Ask about ${company}'s disclosures…`
+                    : 'Ask about a company by name or ticker…'
                 }
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}

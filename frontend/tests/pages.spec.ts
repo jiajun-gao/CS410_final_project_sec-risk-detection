@@ -173,6 +173,46 @@ test('research sends bounded history, renders evidence, and retains conversation
   await expect(page.locator('.chat-message.assistant')).toHaveCount(2);
 });
 
+test('annual report research shows single-filing passages and keeps their sources after reload', async ({
+  page,
+}) => {
+  await assistantReady(page);
+  const passage = {
+    filing_id: 'COST_2025',
+    passage_id: 'COST_2025_p0082',
+    section: 'Item 7. Management’s Discussion and Analysis',
+    text: 'Membership fee revenue increased with paid membership growth.',
+    filing_date: '2025-10-08',
+    source_url: 'https://www.sec.gov/Archives/fixture-cost-10k.htm',
+  };
+  await page.route('**/api/agent/messages', (route) =>
+    route.fulfill({
+      json: {
+        response: 'Management attributes the increase to paid membership growth.',
+        passages: [passage],
+        evidence: [],
+        warnings: [],
+        trace: [],
+        quotes: [],
+      },
+    }),
+  );
+  await page.goto('/#research');
+  await page.getByRole('button', { name: /Investigate a company’s business/ }).click();
+  const input = page.getByRole('textbox', { name: 'Research question' });
+  await expect(input).toHaveValue(/latest 10-K/);
+  await input.fill('How does Costco explain membership fee growth in its latest 10-K?');
+  await input.press('Enter');
+  const card = page.locator('.research-evidence').filter({ hasText: 'Retrieved filing passages' });
+  await expect(card.getByText(passage.text)).toBeVisible();
+  await expect(card).toContainText(passage.section);
+  await expect(card).toContainText(passage.filing_id);
+  const link = card.getByRole('link', { name: `Open SEC filing · ${passage.passage_id}` });
+  await expect(link).toHaveAttribute('href', passage.source_url);
+  await page.reload();
+  await expect(link).toBeVisible();
+});
+
 test('research failure preserves the draft without duplicating the retried turn', async ({
   page,
 }) => {

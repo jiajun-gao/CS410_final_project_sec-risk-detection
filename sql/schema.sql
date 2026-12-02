@@ -57,6 +57,27 @@ CREATE TABLE IF NOT EXISTS filings (
 	INDEX ix_filings_cik_date (cik, filing_date)
 )ENGINE=InnoDB CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS filing_documents (
+    filing_id VARCHAR(96) NOT NULL,
+    raw_gzip LONGBLOB NOT NULL,
+    raw_sha256 VARCHAR(64) NOT NULL,
+    index_version INTEGER NOT NULL,
+    passage_count INTEGER NOT NULL,
+    PRIMARY KEY (filing_id),
+    FOREIGN KEY (filing_id) REFERENCES filings (filing_id) ON DELETE CASCADE
+)ENGINE=InnoDB CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS filing_passages (
+    filing_id VARCHAR(96) NOT NULL,
+    passage_id VARCHAR(120) NOT NULL,
+    position INTEGER NOT NULL,
+    section VARCHAR(255) NOT NULL,
+    text LONGTEXT NOT NULL,
+    PRIMARY KEY (filing_id, passage_id),
+    UNIQUE (filing_id, position),
+    FOREIGN KEY (filing_id) REFERENCES filing_documents (filing_id) ON DELETE CASCADE
+)ENGINE=InnoDB CHARSET=utf8mb4;
+
 CREATE TABLE IF NOT EXISTS comparisons (
 	comparison_id VARCHAR(64) NOT NULL,
 	old_filing_id VARCHAR(96) NOT NULL,

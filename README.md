@@ -5,6 +5,15 @@ filings from the same company. The tool aligns paragraphs, highlights wording ch
 as a redline, flags potential additions, deletions and revisions, tags risk categories,
 and links every flagged passage back to the filing on SEC.gov.
 
+The **Research assistant** also investigates business and operating questions across
+an entire original 10-K. Enter a company name or ticker and a question in your own
+language. For example, ask “根据苹果 2025 财年年报，管理层如何解释毛利率变化？”
+or “Compare the supply-chain risk disclosures in Costco's two latest annual reports.”
+The assistant chooses the filings, synchronizes their primary documents, and reads
+passages from the database. Each opened passage includes its section, filing
+date, passage ID and a link to the SEC filing. Risk-change questions still use the
+existing Item 1A comparison.
+
 **Try the team demo:** [Open Riskdiff](https://pediatric-adaptation-studies-carolina.trycloudflare.com)
 
 > Temporary public demo, verified December 1, 2026. Open the link in your browser;
@@ -95,7 +104,7 @@ CREATE USER 'riskdiff'@'localhost' IDENTIFIED BY 'replace-with-your-own-password
 GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES ON riskdiff.* TO 'riskdiff'@'localhost';
 ```
 
-Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` in `.env`. The application creates its seven tables on connection. Administrators can also create them with [sql/schema.sql](sql/schema.sql). For local SQLite, set `RISKDIFF_DATABASE_URL=sqlite:///data/cache/riskdiff.sqlite3` and launch from the repository root. SQLite uses the same repository and query paths. If the configured database is unreachable, the bundled Explorer still works and the status view offers connection guidance.
+Set `MYSQL_HOST`, `MYSQL_PORT`, `MYSQL_USER`, `MYSQL_PASSWORD`, and `MYSQL_DATABASE` in `.env`. The application creates missing tables on connection, including the filing archive and passage index. Administrators can also create them with [sql/schema.sql](sql/schema.sql). For local SQLite, set `RISKDIFF_DATABASE_URL=sqlite:///data/cache/riskdiff.sqlite3` and launch from the repository root. SQLite uses the same repository and query paths. If the configured database is unreachable, the bundled Explorer still works and the status view offers connection guidance.
 
 Set `SEC_USER_AGENT` to your name and contact email. Set `LLM_API_KEY` and `LLM_MODEL` for the agent. Keep `.env` local. The agent sends your question, recent chat context and retrieved evidence to OpenAI. Completed queries, tool traces and replies are logged in the configured database. OpenAI API usage is billed by the provider.
 
@@ -113,7 +122,7 @@ without reasoning support, such as `gpt-4o-mini`, set `LLM_REASONING_EFFORT=omit
 Higher effort can increase latency and cost. Update dependencies with
 `python -m pip install -r requirements.txt` if upgrading an existing installation.
 
-All five tools use Responses function calls. Optional arguments retain their
+The agent tools use Responses function calls. Optional arguments retain their
 backend defaults, and every call is validated locally before execution. During a
 question, the agent returns each result by its `call_id` and preserves all model
 output items, including encrypted reasoning, for the next step. Requests set
@@ -123,10 +132,26 @@ and [reasoning guide](https://developers.openai.com/api/docs/guides/reasoning).
 
 After editing `.env`, restart FastAPI with the command above. Open **Data & sources** to confirm which backend is connected.
 
+### Try full-text research locally
+
+Open **Research assistant**, enter the company name or ticker in your question, and
+expand the retrieved passages to check the original wording. The report type currently
+supported by this workflow is the original annual 10-K. Quarterly filings and amendments
+have different coverage.
+
+You can also exercise the document tools in the API's interactive `/docs` page
+without a model key. First call `POST /api/research/filings/sync` with
+`{"ticker":"AAPL","count":1}`. Copy the returned filing ID into
+`POST /api/research/passages/search` with a query such as `Item 7 gross margin`.
+Read a result with `GET /api/research/filings/{filing_id}/passages/{passage_id}?ticker=AAPL`.
+Matching bundled filings can be used offline. The response identifies when it
+could not confirm the latest filing. For other companies, configure `SEC_USER_AGENT`
+and enable network access to EDGAR.
+
 ### Using the four views
 
 - **Disclosure comparison.** Compare bundled issuers or use **Add from EDGAR** to find a ticker/name and store its latest two original 10-Ks. Inspect extraction previews and warnings, choose alignment settings, filter changes, and export CSV/JSON. Fiscal period ends and filing dates remain separate.
-- **Research assistant.** Use a prompt card or type a question. Conversations are saved in this browser. Answers include warnings, dated quotes, cited passages, and tool operations from the existing Responses API agent. The five tools cover company resolution, filing retrieval, comparison, stored keyword search, and market data. The model has no SQL execution tool.
+- **Research assistant.** Use a prompt card or type a question. Conversations are saved in this browser. Answers include warnings, dated quotes, cited passages, and tool operations from the Responses API agent. The tools cover company resolution, filing retrieval and synchronization, full-text search and passage reading, risk comparison, stored keyword search, and market data.
 - **Market monitor.** Start with stored companies or add a ticker. Select 1D for five-minute bars, 1W for 30-minute bars over five sessions, or 1M through 2Y for daily history. Intraday timestamps are UTC. Daily quote metrics remain daily regardless of chart range. Manual/automatic refresh and date-only filing markers are available.
 - **Data & sources.** Inspect counts, filter filings, read source paragraphs, verify extraction, or refresh a document from EDGAR. Refresh confirms replacement of stored text; changed paragraphs invalidate dependent comparisons.
 
@@ -264,6 +289,11 @@ python -m riskdiff prepare-annotations --out annotation/batch2 --count 200 --see
    Live lookup resolves the name or ticker to a CIK and checks the issuer’s SEC submissions for original
    10-Ks. It reuses stored filings by accession and sends newly downloaded documents to the same
    extractor. The database stores the source URL, raw document hash, extraction diagnostics and paragraphs.
+   For full-text research, `filing_documents` archives the compressed original HTML and
+   `filing_passages` stores searchable passages independently of the risk-factor extraction.
+   A new investigation checks EDGAR for the requested fiscal periods. It reuses indexed documents
+   and backfills older database records on demand. If EDGAR is unavailable, the response reports
+   the limitation and searches matching local filings. Fiscal period bounds apply to period-end dates.
 2. **Section extraction.** Flatten the HTML into ordered text blocks (one per leaf block
    element or table row). Find every block that looks like an "Item 1A" heading and span
    to the next "Item 1B / 1C / 2" heading; the table-of-contents entry gives a near-empty

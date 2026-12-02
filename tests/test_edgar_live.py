@@ -100,6 +100,19 @@ def test_bundled_accession_keeps_existing_filing_id(http):
     assert edgar.list_filings(company)[0]["filing_id"] == "INTC_FY2024"
 
 
+def test_requested_period_in_history_even_when_recent_has_enough_filings(http):
+    calls, responses = http
+    recent = annual("10-K", "0000789019-25-000010", "2025-06-30", "2025-07-30", "recent.htm")
+    older = annual("10-K", "0000789019-23-000004", "2023-06-30", "2023-07-30", "previous.htm")
+    archive = "CIK0000789019-submissions-003.json"
+    primary = edgar.SUBMISSIONS_URL + "CIK0000789019.json"
+    responses[primary] = {"filings": {"recent": columns(recent), "files": [{"name": archive}]}}
+    responses[edgar.SUBMISSIONS_URL + archive] = columns(older)
+    selected = edgar.list_filings(MSFT, 1, period_start="2023-01-01", period_end="2023-12-31")
+    assert [row["fiscal_period_end"] for row in selected] == ["2023-06-30"]
+    assert calls == [primary, edgar.SUBMISSIONS_URL + archive]
+
+
 def test_live_configuration_and_provider_errors(http, monkeypatch):
     calls, responses = http
     responses[edgar.TICKERS_URL] = 429

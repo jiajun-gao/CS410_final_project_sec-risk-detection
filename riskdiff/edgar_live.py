@@ -7,6 +7,7 @@ import re
 import tempfile
 import threading
 import time
+from datetime import date
 from pathlib import Path
 
 import requests
@@ -173,10 +174,27 @@ def _records(columns: dict, company: dict, source: str, bundled: dict) -> list[d
     return rows
 
 
-def list_filings(company: dict, count: int = 2, refresh: bool = False) -> list[dict]:
+def validate_period(period_start, period_end):
+    for value in (period_start, period_end):
+        if value is not None:
+            if not isinstance(value, str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value):
+                raise ValueError("Use YYYY-MM-DD for fiscal period bounds.")
+            date.fromisoformat(value)
+    if period_start and period_end and period_start > period_end:
+        raise ValueError("The start of the fiscal period range must precede its end.")
+
+
+def in_period(record, period_start, period_end):
+    end = record["fiscal_period_end"]
+    return (not period_start or period_start <= end) and (not period_end or end <= period_end)
+
+
+def list_filings(company: dict, count: int = 2, refresh: bool = False, *,
+                 period_start: str | None = None, period_end: str | None = None) -> list[dict]:
     """Newest available original 10-Ks, consulting SEC history files when needed."""
     if type(count) is not int or count < 1:
         raise EdgarError("Filing count must be a positive integer.")
+    validate_period(period_start, period_end)
     cik = _cik(company["cik"])
     filename = f"CIK{cik}.json"
     payload, source = _cached_json(filename, SUBMISSIONS_URL + filename, SUBMISSION_TTL, refresh)
@@ -185,19 +203,23 @@ def list_filings(company: dict, count: int = 2, refresh: bool = False) -> list[d
         raise EdgarError("EDGAR returned no submissions history for this CIK.")
     bundled = {(r["cik"], r["accession_number"]): r for r in ingest.filing_records()}
     recent = _records(filings.get("recent"), company, source, bundled)
-    by_accession = {r["accession_number"]: r for r in recent}
+    by_accession = {r["accession_number"]: r for r in recent if in_period(r, period_start, period_end)}
     histories = filings.get("files", [])
     if not isinstance(histories, list) or not all(isinstance(f, dict) for f in histories):
         raise EdgarError("EDGAR returned an invalid submissions history list.")
     for archive in sorted(histories, key=lambda f: f.get("filingTo", ""), reverse=True):
         if len(by_accession) >= count:
             break
+        # A filing published before the requested fiscal period cannot cover it.
+        if period_start and archive.get("filingTo") and archive["filingTo"] < period_start:
+            continue
         filename = archive.get("name", "")
         if not re.fullmatch(rf"CIK{cik}-submissions-[0-9]+\.json", filename):
             raise EdgarError("EDGAR returned an invalid submissions history filename.")
         payload, source = _cached_json(filename, SUBMISSIONS_URL + filename, TICKER_TTL, refresh)
         for record in _records(payload, company, source, bundled):
-            by_accession.setdefault(record["accession_number"], record)
+            if in_period(record, period_start, period_end):
+                by_accession.setdefault(record["accession_number"], record)
     return sorted(by_accession.values(), key=lambda r: (r["filing_date"], r["accession_number"]),
                   reverse=True)[:count]
 

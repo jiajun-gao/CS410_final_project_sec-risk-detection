@@ -2,9 +2,15 @@
 from __future__ import annotations
 
 import hashlib
+from threading import Lock
 from datetime import datetime, timezone
 
-from . import changes, config, edgar_live, extract, ingest, pipeline
+from . import changes, config, documents, edgar_live, extract, ingest, pipeline
+
+
+# Coalesce overlapping downloads in the local API process. SQL constraints and
+# transactions also protect the archive when separate processes import a filing.
+_filing_locks = tuple(Lock() for _ in range(32))
 
 
 def company_from(filing):
@@ -19,10 +25,17 @@ class Research:
         known = self.repo.resolve_stored(query)
         if known:
             return {**known, "metadata_source": self.repo.backend}
-        return edgar_live.resolve_company(query)
+        try:
+            return edgar_live.resolve_company(query)
+        except edgar_live.EdgarError:
+            for ticker, entry in config.COMPANIES.items():
+                if query.strip().casefold() in {ticker.casefold(), entry["name"].casefold(), entry["cik"]}:
+                    return {**entry, "ticker": ticker, "metadata_source": "bundled SEC filing"}
+            raise
 
     def store_document(self, company, filing, raw):
-        section = extract.extract_risk_factors(extract.html_to_blocks(raw))
+        blocks = extract.html_to_blocks(raw)
+        section = extract.extract_risk_factors(blocks)
         meta, paragraphs = pipeline.prepare_section(filing["filing_id"], section)
         updated = {**filing, "raw_sha256": hashlib.sha256(raw).hexdigest(),
                    "retrieved_at": datetime.now(timezone.utc).isoformat()}
@@ -32,7 +45,9 @@ class Research:
                 raise edgar_live.EdgarError(
                     f"Refresh could not extract Item 1A from {filing['filing_id']}. "
                     "The previous extraction is still available. " + " ".join(meta["warnings"]))
-        self.repo.save_filing(company, updated, meta, paragraphs)
+        with self.repo._transaction(write=True) as conn:
+            self.repo.save_filing(company, updated, meta, paragraphs, connection=conn)
+            documents.archive_document(self.repo, updated, raw, blocks=blocks, connection=conn)
 
     def import_bundled(self, filing):
         fid = filing["filing_id"]
@@ -73,6 +88,89 @@ class Research:
             filings.append({**stored, "document_source": source,
                             "metadata_source": rec.get("metadata_source", self.repo.backend)})
         return {"company": company, "filings": filings, "warnings": warnings}
+
+    def sync_filings(self, ticker, count=1, refresh=True, period_start=None, period_end=None):
+        """Check the requested filing window and ensure each primary document is searchable."""
+        if type(count) is not int or not 1 <= count <= 10:
+            raise ValueError("Request between 1 and 10 annual filings.")
+        edgar_live.validate_period(period_start, period_end)
+        company = self.resolve_company(ticker)
+        issuer = self.repo.resolve_stored(company["cik"]) or company
+        bundled = {r["accession_number"]: r for r in ingest.filing_records() if r["cik"] == company["cik"]}
+        warnings, checked_at = [], None
+        try:
+            records = edgar_live.list_filings(company, count, refresh, period_start=period_start, period_end=period_end)
+            if refresh or (records and all(r["metadata_source"] == "EDGAR" for r in records)):
+                checked_at = datetime.now(timezone.utc).isoformat()
+        except edgar_live.EdgarError as exc:
+            local = {**bundled, **{r["accession_number"]: r for r in self.repo.filings(issuer["ticker"])}}
+            if not local:
+                raise
+            records = sorted((r for r in local.values() if r["form"] == "10-K" and
+                              edgar_live.in_period(r, period_start, period_end)),
+                             key=lambda r: (r["filing_date"], r["accession_number"]), reverse=True)[:count]
+            warnings.append(f"EDGAR could not verify the requested period. Showing locally available filings. {exc}")
+
+        filings = []
+        for rec in records:
+            fid = rec["filing_id"]
+            try:
+                with _filing_locks[hash(fid) % len(_filing_locks)]:
+                    source = self._ensure_archive(issuer, rec, bundled.get(rec["accession_number"]))
+                status = documents.document_status(self.repo, fid)
+                if status != "indexed":
+                    warnings.append(f"{fid} has no searchable passages.")
+            except (edgar_live.EdgarError, ValueError, OSError) as exc:
+                source, status = "unavailable", "unavailable"
+                warnings.append(f"{fid}: {exc}")
+            filing = self.repo.filing(fid) or rec
+            filings.append({**filing, "document_status": status, "document_source": source,
+                            "metadata_source": rec.get("metadata_source", "local filing inventory"),
+                            "warnings_json": filing.get("warnings_json", [])})
+        if not records:
+            warnings.append("No original 10-K was found in the requested fiscal period range.")
+        return {"company": company, "filings": filings, "edgar_checked_at": checked_at, "warnings": warnings}
+
+    def _ensure_archive(self, issuer, rec, bundled):
+        fid = rec["filing_id"]
+        if documents.has_document(self.repo, fid):
+            return self.repo.backend
+        stored = self.repo.filing(fid)
+        if bundled and (path := config.RAW_DIR / f"{bundled['filing_id']}.htm").is_file():
+            raw, source = path.read_bytes(), "bundled SEC filing"
+            if not stored:
+                self.import_bundled(bundled)
+                stored = self.repo.filing(fid)
+        else:
+            raw, source = edgar_live.download_filing(rec), "live EDGAR"
+        if stored:
+            # Backfill without replacing any manually reviewed Item 1A extraction.
+            documents.archive_document(self.repo, stored, raw)
+        else:
+            self.store_document(issuer, rec, raw)
+        return source
+
+    def _check_research_filings(self, ticker, filing_ids):
+        if not isinstance(filing_ids, list) or not 1 <= len(filing_ids) <= 10:
+            raise ValueError("Select between 1 and 10 synchronized filings.")
+        company = self.resolve_company(ticker)
+        for fid in filing_ids:
+            filing = self.repo.filing(fid)
+            if not filing or filing["cik"] != company["cik"]:
+                raise ValueError("Each selected filing must belong to the requested company.")
+            if documents.document_status(self.repo, fid) != "indexed":
+                raise ValueError(f"Synchronize the full text of {fid} before reading it.")
+
+    def search_filing_passages(self, ticker, query, filing_ids, limit=8):
+        self._check_research_filings(ticker, filing_ids)
+        passages = documents.search_passages(self.repo, filing_ids, query, limit)
+        return {"passages": passages, "source": self.repo.backend,
+                "warnings": [] if passages else ["No matching passages were found."]}
+
+    def read_filing_passage(self, ticker, filing_id, passage_id):
+        self._check_research_filings(ticker, [filing_id])
+        passage = documents.read_passage(self.repo, filing_id, passage_id)
+        return {"passages": [passage], "source": self.repo.backend, "warnings": []}
 
     def refresh(self, filing):
         raw = edgar_live.download_filing(filing)

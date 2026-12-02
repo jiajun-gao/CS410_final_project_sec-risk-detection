@@ -4,7 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import date, datetime, timezone
 from pathlib import Path
 
@@ -49,6 +49,20 @@ paragraph_table = sa.Table(
     C("text", long_text, nullable=False), C("norm_text", long_text, nullable=False),
     C("content_hash", sa.String(64), nullable=False), C("n_words", sa.Integer, nullable=False),
     sa.UniqueConstraint("filing_id", "para_order"), **options,
+)
+filing_documents = sa.Table(
+    "filing_documents", schema,
+    C("filing_id", sa.String(96), sa.ForeignKey("filings.filing_id", ondelete="CASCADE"), primary_key=True),
+    C("raw_gzip", sa.LargeBinary().with_variant(mysql.LONGBLOB(), "mysql"), nullable=False),
+    C("raw_sha256", sa.String(64), nullable=False), C("index_version", sa.Integer, nullable=False),
+    C("passage_count", sa.Integer, nullable=False), **options,
+)
+filing_passages = sa.Table(
+    "filing_passages", schema,
+    C("filing_id", sa.String(96), sa.ForeignKey("filing_documents.filing_id", ondelete="CASCADE"), primary_key=True),
+    C("passage_id", sa.String(120), primary_key=True), C("position", sa.Integer, nullable=False),
+    C("section", sa.String(255), nullable=False), C("text", long_text, nullable=False),
+    sa.UniqueConstraint("filing_id", "position"), **options,
 )
 comparisons = sa.Table(
     "comparisons", schema, C("comparison_id", sa.String(64), primary_key=True),
@@ -204,7 +218,7 @@ class Repository:
                         section_chars=rec["section_chars"], n_paragraphs=rec["n_paragraphs"])
             return meta, _paragraphs(conn, fid)
 
-    def save_filing(self, company, filing, meta, paragraphs):
+    def save_filing(self, company, filing, meta, paragraphs, *, connection=None):
         fid = filing["filing_id"]
         cik = str(company["cik"]).zfill(10)
         rows = [{c.name: p[_pnames.get(c.name, c.name)] for c in paragraph_table.columns}
@@ -221,7 +235,7 @@ class Repository:
                       extraction_method=meta["method"], section_chars=meta["section_chars"],
                       n_paragraphs=len(rows), warnings_json=meta.get("warnings", []),
                       details_json={k: v for k, v in meta.items() if k not in _core_diag and k != "filing_id"})
-        with self._transaction(write=True) as conn:
+        with (nullcontext(connection) if connection is not None else self._transaction(write=True)) as conn:
             # The company upsert locks its row, serializing imports for the same issuer.
             _upsert(conn, companies, dict(cik=cik, ticker=company["ticker"].upper(),
                                           name=company["name"], updated_at=_utc()), ["cik"])

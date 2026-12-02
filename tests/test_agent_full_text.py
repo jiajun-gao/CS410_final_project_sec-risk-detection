@@ -1,0 +1,71 @@
+"""Agent tool contracts for general 10-K research, with no network or API credentials."""
+import json
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from riskdiff import agent
+from riskdiff.research import Research
+
+
+def tool_call(name, **arguments):
+    item = SimpleNamespace(type="function_call", name=name, call_id=f"call_{name}",
+                           arguments=json.dumps(arguments))
+    return SimpleNamespace(status="completed", output=[item], output_text="")
+
+
+def test_general_research_returns_only_opened_source_passages(monkeypatch):
+    fid = "EX_2024"
+    source = "https://www.sec.gov/Archives/edgar/data/1/000000000124000001/annual.htm"
+    filing = {"filing_id": fid, "filing_date": "2025-02-01", "fiscal_period_end": "2024-12-31",
+              "source_url": source, "document_status": "indexed", "document_source": "sqlite"}
+    passage = {"filing_id": fid, "passage_id": fid + "_f0021", "filing_date": filing["filing_date"],
+               "text": "Our two largest customers accounted for twenty percent of total revenue. " * 12,
+               "source_url": source, "section": "Item 1. Business"}
+    other_hit = {**passage, "passage_id": fid + "_f0044", "text": "Customer service operations."}
+    company = {"ticker": "EX", "name": "Example", "cik": "0000000001"}
+    offline = "EDGAR could not confirm the latest filings. Showing stored filings."
+    monkeypatch.setattr(Research, "resolve_company", Mock(return_value=company))
+    sync = Mock(return_value={"company": company, "filings": [filing], "warnings": [offline]})
+    monkeypatch.setattr(Research, "sync_filings", sync)
+    search = Mock(return_value={"passages": [passage, other_hit], "warnings": []})
+    monkeypatch.setattr(Research, "search_filing_passages", search)
+    monkeypatch.setattr(Research, "read_filing_passage", Mock(return_value={"passages": [passage], "warnings": []}))
+    sync_args = {"ticker": "EX", "period_start": "2024-01-01", "period_end": "2024-12-31"}
+    search_args = {"ticker": "EX", "query": "customer concentration", "filing_ids": [fid]}
+    read = tool_call("read_filing_passage", ticker="EX", filing_id=fid, passage_id=passage["passage_id"])
+    conclusion = f"根据 {passage['passage_id']}，前两大客户贡献了 20% 的收入。"
+    client = Mock()
+    client.responses.create.side_effect = [
+        tool_call("resolve_company", query="Example"), tool_call("sync_filings", **sync_args),
+        tool_call("search_filing_passages", **search_args), read, read,
+        SimpleNamespace(status="completed", output=[], output_text=conclusion)]
+    result = agent.run_agent("Example 在 2024 财年的客户集中度如何？", Mock(), model="mock", client=client)
+
+    assert result["response"] == conclusion
+    assert result["passages"] == [passage]
+    assert result["evidence"] == []
+    assert result["warnings"] == [offline]
+    assert result["trace"][1]["filings"][0]["document_status"] == "indexed"
+    assert all("error" not in step for step in result["trace"])
+    assert client.responses.create.call_args_list[3].kwargs["tool_choice"] == {
+        "type": "function", "name": "read_filing_passage"}
+    sync.assert_called_once_with(**sync_args)
+    search.assert_called_once_with(**search_args)
+    outputs = [json.loads(item["output"]) for item in client.responses.create.call_args.kwargs["input"]
+               if isinstance(item, dict) and item.get("type") == "function_call_output"]
+    assert outputs[2]["passages"][0]["text"] != passage["text"]
+    assert outputs[3]["passages"][0] == passage
+
+
+@pytest.mark.parametrize(("tool", "arguments"), [
+    ("sync_filings", {"ticker": "EX", "count": 11}),
+    ("sync_filings", {"ticker": "EX", "period_start": "last year"}),
+    ("search_filing_passages", {"ticker": "EX", "query": "customers", "filing_ids": []}),
+    ("search_filing_passages", {"ticker": "EX", "query": "customers"}),
+    ("read_filing_passage", {"ticker": "EX", "filing_id": "EX_2024", "passage_id": ""}),
+])
+def test_full_text_tool_arguments_are_scoped(tool, arguments):
+    with pytest.raises(ValueError, match="Invalid arguments"):
+        agent.dispatch(tool, arguments, Mock())

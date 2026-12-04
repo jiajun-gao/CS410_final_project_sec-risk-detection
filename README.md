@@ -5,7 +5,7 @@ filings from the same company. The tool aligns paragraphs, highlights wording ch
 as a redline, flags potential additions, deletions and revisions, tags risk categories,
 and links every flagged passage back to the filing on SEC.gov.
 
-**Try the team demo:** [Open Riskdiff](https://pediatric-adaptation-studies-carolina.trycloudflare.com)
+**Try the team demo:** [Open Riskdiff](https://additions-stopped-describe-adaptor.trycloudflare.com)
 
 > Temporary public demo, verified December 1, 2026. Open the link in your browser;
 > no installation or personal API key is needed. Use the left navigation to try

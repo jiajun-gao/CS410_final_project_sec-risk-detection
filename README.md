@@ -1,5 +1,7 @@
 # riskdiff: Detecting Emerging Risks in Corporate SEC Filings
 
+**Software documentation:** [Read in Markdown](docs/software_documentation.md) · [Download PDF](docs/Riskdiff_Software_Documentation.pdf)
+
 Compare the **Risk Factors (Item 1A)** sections of two consecutive annual Form 10-K
 filings from the same company. The tool aligns paragraphs, highlights wording changes
 as a redline, flags potential additions, deletions and revisions, tags risk categories,
@@ -402,11 +404,12 @@ config/                     evaluation defaults
 data/raw/                   original filing HTML        data/extracted/  extracted text, paragraphs, diagnostics
 data/manifest.json          sources, accession numbers, dates and checksums
 annotation/                 guidelines, template, candidates and the 200-example batch1
-docs/                       implementation notes, evaluation plan, team handoff, progress report
+docs/                       software documentation (Markdown & PDF), implementation, evaluation, demo guides
 ```
 
 ## Documentation
 
+- [Software documentation](docs/software_documentation.md) ([PDF](docs/Riskdiff_Software_Documentation.pdf)): complete user guide, architecture, testing, and troubleshooting.
 - [Implementation reference](docs/implementation.md): processing stages and defaults.
 - [Evaluation methodology](docs/evaluation_plan.md) and [annotation guidelines](annotation/annotation_guidelines.md).
 - [Team handoff / development progress](docs/team_handoff.md).
